@@ -1,0 +1,155 @@
+{
+  "scenarioName": "Registration Flow",
+  "provider": "openrouter",
+  "modelUsed": "openai/gpt-oss-120b:free",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 9,
+  "completedSteps": 5,
+  "failedSteps": 1,
+  "retryCount": 4,
+  "errors": [
+    {
+      "step": "Type 'test@conet.de' into email adresse",
+      "attempt": 1,
+      "error": "### Error\nError: \"input[type='email']\" does not match any elements.",
+      "action": {
+        "tool": "type",
+        "target": "input[type='email']",
+        "value": "test@conet.de"
+      }
+    },
+    {
+      "step": "Click Junior option",
+      "attempt": 1,
+      "error": "### Error\nError: \"option:has-text('Junior')\" does not match any elements.",
+      "action": {
+        "tool": "click",
+        "target": "option:has-text('Junior')",
+        "value": ""
+      }
+    },
+    {
+      "step": "Click Junior option",
+      "attempt": 2,
+      "error": "### Error\nError: \"listbox option:has-text('Junior')\" does not match any elements.",
+      "action": {
+        "tool": "click",
+        "target": "listbox option:has-text('Junior')",
+        "value": ""
+      }
+    },
+    {
+      "step": "Click Junior option",
+      "attempt": 3,
+      "error": "### Error\nError: \"listbox option:nth-child(1)\" does not match any elements.",
+      "action": {
+        "tool": "click",
+        "target": "listbox option:nth-child(1)",
+        "value": ""
+      }
+    }
+  ],
+  "actions": [
+    {
+      "step": "Click Registrieren button",
+      "attempt": 1,
+      "success": true,
+      "action": {
+        "tool": "click",
+        "target": "a:has-text('Registrieren')",
+        "value": ""
+      },
+      "toolName": "browser_click"
+    },
+    {
+      "step": "Type 'test@conet.de' into email adresse",
+      "attempt": 1,
+      "success": false,
+      "action": {
+        "tool": "type",
+        "target": "input[type='email']",
+        "value": "test@conet.de"
+      },
+      "error": "### Error\nError: \"input[type='email']\" does not match any elements."
+    },
+    {
+      "step": "Type 'test@conet.de' into email adresse",
+      "attempt": 2,
+      "success": true,
+      "action": {
+        "tool": "type",
+        "target": "input[name*='mail' i]",
+        "value": "test@conet.de"
+      },
+      "toolName": "browser_type"
+    },
+    {
+      "step": "Type 'test' into vorname",
+      "attempt": 1,
+      "success": true,
+      "action": {
+        "tool": "type",
+        "target": "input[name*='vorname' i]",
+        "value": "test"
+      },
+      "toolName": "browser_type"
+    },
+    {
+      "step": "Type 'test' into nachname",
+      "attempt": 1,
+      "success": true,
+      "action": {
+        "tool": "type",
+        "target": "input[name*='nachname' i]",
+        "value": "test"
+      },
+      "toolName": "browser_type"
+    },
+    {
+      "step": "Click Erfahrungsstufe dropdown",
+      "attempt": 1,
+      "success": true,
+      "action": {
+        "tool": "click",
+        "target": "[role='combobox']",
+        "value": ""
+      },
+      "toolName": "browser_click"
+    },
+    {
+      "step": "Click Junior option",
+      "attempt": 1,
+      "success": false,
+      "action": {
+        "tool": "click",
+        "target": "option:has-text('Junior')",
+        "value": ""
+      },
+      "error": "### Error\nError: \"option:has-text('Junior')\" does not match any elements."
+    },
+    {
+      "step": "Click Junior option",
+      "attempt": 2,
+      "success": false,
+      "action": {
+        "tool": "click",
+        "target": "listbox option:has-text('Junior')",
+        "value": ""
+      },
+      "error": "### Error\nError: \"listbox option:has-text('Junior')\" does not match any elements."
+    },
+    {
+      "step": "Click Junior option",
+      "attempt": 3,
+      "success": false,
+      "action": {
+        "tool": "click",
+        "target": "listbox option:nth-child(1)",
+        "value": ""
+      },
+      "error": "### Error\nError: \"listbox option:nth-child(1)\" does not match any elements."
+    }
+  ],
+  "durationMs": 85903
+}

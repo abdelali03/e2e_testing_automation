@@ -1,0 +1,36 @@
+{
+  "name": "agent-test-app",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+  "start": "node server.js",
+
+  "agent:single": "tsx src/agent.ts",
+  "agent:multi": "tsx source/agent.ts",
+
+  "server:single": "python src/agent_server.py",
+  "server:multi": "python source/agent_server.py",
+
+  "agent": "npm run agent:multi",
+
+  "mcp": "npx @playwright/mcp@latest --port 8931"
+},
+  "dependencies": {
+    "@browserbasehq/stagehand": "^3.4.0",
+    "@google/generative-ai": "^0.24.1",
+    "@playwright/mcp": "^0.0.71",
+    "axios": "^1.16.1",
+    "dotenv": "^17.4.2",
+    "eventsource": "^4.1.0",
+    "express": "^5.2.1",
+    "node-fetch": "^3.3.2",
+    "openai": "^6.38.0",
+    "playwright": "^1.60.0",
+    "tsx": "^4.22.1",
+    "ws": "^8.20.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1"
+  }
+}

@@ -1,0 +1,27 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - img "Logo"
+    - heading "Anmelden" [level=1] [ref=e5]
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - text: Benutzername / E-Mail
+          - generic [ref=e9]: "*"
+        - generic [ref=e10]:
+          - textbox "Benutzername / E-Mail" [active] [ref=e11]
+          - group:
+            - generic: Benutzername / E-Mail *
+      - generic [ref=e12]:
+        - generic:
+          - text: Passwort
+          - generic: "*"
+        - generic [ref=e13]:
+          - textbox "Passwort" [ref=e14]
+          - group:
+            - generic: Passwort *
+      - generic [ref=e15]:
+        - link "Passwort vergessen?" [ref=e16] [cursor=pointer]:
+          - /url: /resetpassword
+        - link "Registrieren" [ref=e17] [cursor=pointer]:
+          - /url: /register
+      - button "Anmelden" [ref=e18] [cursor=pointer]

@@ -1,0 +1,287 @@
+{
+  "scenarioName": "Stagehand OpenRouter E2E Flow",
+  "provider": "openrouter",
+  "modelUsed": "google/gemma-4-26b-a4b-it",
+  "appUrl": "http://localhost:82/login",
+  "success": true,
+  "totalSteps": 12,
+  "completedSteps": 12,
+  "failedSteps": 0,
+  "retryCount": 1,
+  "durationMs": 48260,
+  "validation": {
+    "success": true,
+    "url": "http://localhost:82/termine",
+    "bodyTextPreview": "Leistungsnachweise\n​\nSTRG K\n​\n0\nA\naelamine\nStart\nTermine\nTemplate\nTermin-Editor\nEINZELTERMIN\nREGELTERMIN\nName des Termins\nKurzbeschreibung\nStart\n08:\n00\nEnde\n09:\n00\nÖffentlicher Termin\n\nTeilnehmer: 1\n\nDatum\nWIRD VERARBEITET...\nGespeicherte Termine\nAktuelle Termine\nARCHIV ANZEIGEN\nEinzeltermine\nName\tDatum\tZeit\tStatus\tAktionen\ndailymeeting\t30.04.2026\t08:00 - 09:00\t\nÖffentlich\n\t\nRegeltermine\nName\tWochentag\tZeitraum\tZeit\tStatus\tAktionen\nregeltermine\tDienstag\t02.04.2026 - 30.04.2026\t08:00 - 09:00\t\nÖffentlich\n\t\n\nregeltermine\tMittwoch\t01.04.2026 - 30.04.2026\t08:00 - 09:00\t\nPrivat\n\t\nNavigation\n\nDashboard / Übersicht\n\nNavigation\nKonfiguration\n\nTermine verwalten\n\nKonfiguration\nBenutzer\n\nProfil & Einstellungen\n\nBenutzer\nHilfe\n\nFAQ - Hilfe\n\nHilfe\nMonatsübersicht\n\nJanuar 2026\n\nMonatsübersicht\n\nFebruar 2026\n\nMonatsübersicht\n\nMärz 2026\n\nMonatsübersicht\n\nApril 2026\n\nMonatsübersicht\n\nMai 2026\n\nMonatsübersicht\n\nJuni 2026\n\nMonatsübersicht\n\nJuli 2026\n\nMonatsübersicht\n\nAugust 2026\n\nMonatsübersicht\n\nSeptember 2026\n\nMonatsübersicht\n\nOktober 2026\n\nMonatsübersicht\n\nNovember 2026\n\nMonatsübersicht\n\nDezember 2026\n\nMonatsübersicht\nErfolg\nTermin(e) wurde(n) erfolgreich gespeichert!"
+  },
+  "actions": [
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "textbox: Benutzername / E-Mail",
+          "method": "fill",
+          "arguments": [
+            "aelamine@conet.de"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[1]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "textbox: Benutzername / E-Mail",
+        "method": "fill",
+        "arguments": [
+          "aelamine@conet.de"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[1]/div[1]/input[1]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 12,
+      "step": "Fill the login password field with 12345678",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "Password text box",
+          "method": "fill",
+          "arguments": [
+            "12345678"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Password text box",
+        "method": "fill",
+        "arguments": [
+          "12345678"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 13,
+      "step": "Click the ANMELDEN login button",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "The ANMELDEN login button",
+          "method": "click",
+          "arguments": [],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/button[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "The ANMELDEN login button",
+        "method": "click",
+        "arguments": [],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/button[1]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "attempt": 1,
+      "observedActions": [],
+      "success": false,
+      "error": "Stagehand observe returned no actions"
+    },
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "attempt": 2,
+      "observedActions": [
+        {
+          "description": "Termine navigation button",
+          "method": "click",
+          "arguments": [],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[1]/button[2]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Termine navigation button",
+        "method": "click",
+        "arguments": [],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[1]/button[2]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 15,
+      "step": "Fill the Name des Termins field with testtermin",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "Textbox for entering the name of the appointment",
+          "method": "fill",
+          "arguments": [
+            "testtermin"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[1]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Textbox for entering the name of the appointment",
+        "method": "fill",
+        "arguments": [
+          "testtermin"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[1]/div[1]/input[1]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 16,
+      "step": "Fill the Kurzbeschreibung field with terminbeschreibung",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "Kurzbeschreibung textbox",
+          "method": "fill",
+          "arguments": [
+            "terminbeschreibung"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[2]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Kurzbeschreibung textbox",
+        "method": "fill",
+        "arguments": [
+          "terminbeschreibung"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[2]/div[1]/input[1]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 17,
+      "step": "Set Start time hour to 09",
+      "attempt": 1,
+      "observedActions": [],
+      "chosenAction": {
+        "selector": "browser-dom-time-input-index-0",
+        "description": "Zeit-Feld an Index 0 per DOM-Injektion gesetzt: 09",
+        "method": "fill"
+      },
+      "success": true
+    },
+    {
+      "stepId": 18,
+      "step": "Set Start time minute to 00",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "spinbutton for setting the minutes of the start time",
+          "method": "fill",
+          "arguments": [
+            "00"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[3]/div[1]/div[1]/div[1]/span[2]/span[2]"
+        }
+      ],
+      "chosenAction": {
+        "description": "spinbutton for setting the minutes of the start time",
+        "method": "fill",
+        "arguments": [
+          "00"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[3]/div[1]/div[1]/div[1]/span[2]/span[2]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 19,
+      "step": "Set Ende time hour to 10",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "Spinbutton for the hour field in the End time group",
+          "method": "fill",
+          "arguments": [
+            "10"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[3]/div[2]/div[1]/div[1]/span[1]/span[2]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Spinbutton for the hour field in the End time group",
+        "method": "fill",
+        "arguments": [
+          "10"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[3]/div[2]/div[1]/div[1]/span[1]/span[2]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 20,
+      "step": "Set Ende time minute to 00",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "Spinbutton for setting the minutes for the end time",
+          "method": "fill",
+          "arguments": [
+            "00"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[3]/div[2]/div[1]/div[1]/span[2]/span[2]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Spinbutton for setting the minutes for the end time",
+        "method": "fill",
+        "arguments": [
+          "00"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[3]/div[2]/div[1]/div[1]/span[2]/span[2]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 21,
+      "step": "Set date field to 19.05.2026",
+      "attempt": 1,
+      "observedActions": [],
+      "chosenAction": {
+        "selector": "browser-dom-date-input",
+        "description": "Datum erfolgreich per DOM-Injektion gesetzt: 19.05.2026",
+        "method": "fill"
+      },
+      "success": true
+    },
+    {
+      "stepId": 22,
+      "step": "Click the Termin erstellen button",
+      "attempt": 1,
+      "observedActions": [
+        {
+          "description": "button to create a new appointment (TERMINE ERSTELLEN)",
+          "method": "click",
+          "arguments": [],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[5]/button[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "button to create a new appointment (TERMINE ERSTELLEN)",
+        "method": "click",
+        "arguments": [],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[5]/button[1]"
+      },
+      "success": true
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "attempt": 1,
+      "error": "Stagehand observe returned no actions"
+    }
+  ]
+}

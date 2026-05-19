@@ -1,0 +1,179 @@
+{
+  "scenarioName": "Create appointment with robust Playwright hybrid agent",
+  "mode": "hybrid",
+  "provider": "groq",
+  "stagehandModel": "openai/gpt-oss-20b",
+  "browserUseModel": "openai/gpt-oss-20b",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 10,
+  "completedSteps": 8,
+  "failedSteps": 1,
+  "retryCount": 4,
+  "cacheHitCount": 0,
+  "cacheMissCount": 12,
+  "durationMs": 16577,
+  "validation": {
+    "success": false,
+    "reason": "Skipped final validation because one or more steps failed."
+  },
+  "browserUseResult": null,
+  "actions": [
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with test@conet.de",
+      "stepType": "form-fill",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": true,
+      "selector": "input[name*=\"user\" i]",
+      "value": "test@conet.de",
+      "durationMs": 472
+    },
+    {
+      "stepId": 12,
+      "step": "Fill the login password field with Passwort123",
+      "stepType": "login",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": true,
+      "selector": "input[type=\"password\"] >> nth=0",
+      "value": "Passwort123",
+      "durationMs": 146
+    },
+    {
+      "stepId": 13,
+      "step": "Click the ANMELDEN login button",
+      "stepType": "click",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": true,
+      "selector": "button:has-text(\"ANMELDEN\")",
+      "durationMs": 175
+    },
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "stepType": "click",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": false,
+      "error": "No click target found for step: Click the Termine navigation button",
+      "durationMs": 39
+    },
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "stepType": "click",
+      "attempt": 2,
+      "strategy": "playwright",
+      "success": true,
+      "selector": "text=Termine",
+      "durationMs": 420
+    },
+    {
+      "stepId": 15,
+      "step": "Fill the Name des Termins field with testtermin",
+      "stepType": "form-fill",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": true,
+      "selector": "input",
+      "value": "testtermin",
+      "durationMs": 496
+    },
+    {
+      "stepId": 16,
+      "step": "Fill the Kurzbeschreibung field with terminbeschreibung",
+      "stepType": "form-fill",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": true,
+      "selector": "[contenteditable=\"true\"]",
+      "value": "terminbeschreibung",
+      "durationMs": 491
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "stepType": "time",
+      "attempt": 1,
+      "strategy": "playwright-keyboard",
+      "success": true,
+      "selector": "ende-spinbutton-keyboard",
+      "value": "12:00",
+      "durationMs": 3009
+    },
+    {
+      "stepId": 18,
+      "step": "Set Start time to 11:00",
+      "stepType": "time",
+      "attempt": 1,
+      "strategy": "playwright-keyboard",
+      "success": true,
+      "selector": "start-spinbutton-keyboard",
+      "value": "11:00",
+      "durationMs": 2988
+    },
+    {
+      "stepId": 19,
+      "step": "Set date field to 20.05.2026",
+      "stepType": "time",
+      "attempt": 1,
+      "strategy": "playwright",
+      "success": false,
+      "error": "No Playwright strategy for step type time",
+      "durationMs": 146
+    },
+    {
+      "stepId": 19,
+      "step": "Set date field to 20.05.2026",
+      "stepType": "time",
+      "attempt": 2,
+      "strategy": "playwright",
+      "success": false,
+      "error": "No Playwright strategy for step type time",
+      "durationMs": 138
+    },
+    {
+      "stepId": 19,
+      "step": "Set date field to 20.05.2026",
+      "stepType": "time",
+      "attempt": 3,
+      "strategy": "playwright",
+      "success": false,
+      "error": "No Playwright strategy for step type time",
+      "durationMs": 133
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "stepType": "click",
+      "attempt": 1,
+      "error": "No click target found for step: Click the Termine navigation button"
+    },
+    {
+      "stepId": 19,
+      "step": "Set date field to 20.05.2026",
+      "stepType": "time",
+      "attempt": 1,
+      "error": "No Playwright strategy for step type time"
+    },
+    {
+      "stepId": 19,
+      "step": "Set date field to 20.05.2026",
+      "stepType": "time",
+      "attempt": 2,
+      "error": "No Playwright strategy for step type time"
+    },
+    {
+      "stepId": 19,
+      "step": "Set date field to 20.05.2026",
+      "stepType": "time",
+      "attempt": 3,
+      "error": "No Playwright strategy for step type time"
+    }
+  ]
+}

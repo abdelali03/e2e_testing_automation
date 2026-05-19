@@ -1,0 +1,283 @@
+{
+  "scenarioName": "Create appointment E2E flow",
+  "mode": "hybrid",
+  "provider": "groq",
+  "stagehandModel": "openai/gpt-oss-20b",
+  "browserUseModel": "openai/gpt-oss-20b",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 10,
+  "completedSteps": 6,
+  "failedSteps": 1,
+  "retryCount": 5,
+  "cacheHitCount": 0,
+  "cacheMissCount": 11,
+  "fallbackCount": 0,
+  "durationMs": 76971,
+  "validation": {
+    "success": false,
+    "successText": true,
+    "expectedTexts": [
+      "testtermin",
+      "terminbeschreibung"
+    ],
+    "expectedTextsFound": false,
+    "created": false,
+    "url": "http://localhost:82/termine",
+    "bodyTextPreview": "Leistungsnachweise\n​\nSTRG K\n​\n0\nT\ntest\nStart\nTermine\nTemplate\nTermin-Editor\nEINZELTERMIN\nREGELTERMIN\nName des Termins\nKurzbeschreibung\nStart\n00:\n00\nEnde\n09:\n00\nÖffentlicher Termin\n\nTeilnehmer: 1\n\nDatum\nTERMINE ERSTELLEN\nGespeicherte Termine\nAktuelle Termine\nARCHIV ANZEIGEN\nEinzeltermine\nName\tDatum\tZeit\tStatus\tAktionen\ndailymeeting\t30.04.2026\t08:00 - 09:00\t\nÖffentlich\n\t\nRegeltermine\nName\tWochentag\tZeitraum\tZeit\tStatus\tAktionen\nregeltermine\tDienstag\t02.04.2026 - 30.04.2026\t08:00 - 09:00\t\nÖffentlich\n\t"
+  },
+  "browserUseResult": null,
+  "actions": [
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with test@conet.de",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "form-fill",
+      "observedActions": [
+        {
+          "description": "Username or email input field",
+          "method": "fill",
+          "arguments": [
+            "test@conet.de"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[1]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Username or email input field",
+        "method": "fill",
+        "arguments": [
+          "test@conet.de"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[1]/div[1]/input[1]"
+      },
+      "success": true,
+      "durationMs": 674
+    },
+    {
+      "stepId": 12,
+      "step": "Fill the login password field with Passwort123",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "form-fill",
+      "observedActions": [
+        {
+          "description": "Password textbox",
+          "method": "fill",
+          "arguments": [
+            "Passwort123"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Password textbox",
+        "method": "fill",
+        "arguments": [
+          "Passwort123"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[2]/div[1]/input[1]"
+      },
+      "success": true,
+      "durationMs": 388
+    },
+    {
+      "stepId": 13,
+      "step": "Click the ANMELDEN login button",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "click",
+      "observedActions": [
+        {
+          "description": "ANMELDEN login button",
+          "method": "click",
+          "arguments": [],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/button[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "ANMELDEN login button",
+        "method": "click",
+        "arguments": [],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/button[1]"
+      },
+      "success": true,
+      "durationMs": 323
+    },
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "click",
+      "observedActions": [],
+      "success": false,
+      "error": "Stagehand observe returned no actions",
+      "durationMs": 261
+    },
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "stepType": "click",
+      "observedActions": [
+        {
+          "description": "button: Termine navigation button",
+          "method": "click",
+          "arguments": [],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[1]/button[2]"
+        }
+      ],
+      "chosenAction": {
+        "description": "button: Termine navigation button",
+        "method": "click",
+        "arguments": [],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/div[1]/div[2]/div[1]/div[1]/div[1]/div[1]/button[2]"
+      },
+      "success": true,
+      "durationMs": 16757
+    },
+    {
+      "stepId": 15,
+      "step": "Fill the Name des Termins field with testtermin",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "form-fill",
+      "observedActions": [],
+      "success": false,
+      "error": "429 Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01krzf3xe5ew89nh4ttmz2dv3c` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 5103, Requested 2920. Please try again in 172.5ms. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing",
+      "durationMs": 18173
+    },
+    {
+      "stepId": 15,
+      "step": "Fill the Name des Termins field with testtermin",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "stepType": "form-fill",
+      "observedActions": [
+        {
+          "description": "TextBox for entering the name of the appointment.",
+          "method": "fill",
+          "arguments": [
+            "testtermin"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[1]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "TextBox for entering the name of the appointment.",
+        "method": "fill",
+        "arguments": [
+          "testtermin"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[1]/div[1]/input[1]"
+      },
+      "success": true,
+      "durationMs": 781
+    },
+    {
+      "stepId": 16,
+      "step": "Fill the Kurzbeschreibung field with terminbeschreibung",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "form-fill",
+      "observedActions": [
+        {
+          "description": "Textbox for Kurzbeschreibung field",
+          "method": "fill",
+          "arguments": [
+            "terminbeschreibung"
+          ],
+          "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[2]/div[1]/input[1]"
+        }
+      ],
+      "chosenAction": {
+        "description": "Textbox for Kurzbeschreibung field",
+        "method": "fill",
+        "arguments": [
+          "terminbeschreibung"
+        ],
+        "selector": "xpath=/html[1]/body[1]/div[1]/div[1]/main[1]/div[1]/div[1]/div[2]/div[2]/div[1]/input[1]"
+      },
+      "success": true,
+      "durationMs": 13576
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "time",
+      "observedActions": [],
+      "success": false,
+      "error": "Time tool failed and value was not verified. Blocking Stagehand fallback to avoid false success.",
+      "durationMs": 1710
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "stepType": "time",
+      "observedActions": [],
+      "success": false,
+      "error": "Time tool failed and value was not verified. Blocking Stagehand fallback to avoid false success.",
+      "durationMs": 1732
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "attempt": 3,
+      "strategy": "stagehand",
+      "stepType": "time",
+      "observedActions": [],
+      "success": false,
+      "error": "Time tool failed and value was not verified. Blocking Stagehand fallback to avoid false success.",
+      "durationMs": 1759
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 14,
+      "step": "Click the Termine navigation button",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "click",
+      "error": "Stagehand observe returned no actions"
+    },
+    {
+      "stepId": 15,
+      "step": "Fill the Name des Termins field with testtermin",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "form-fill",
+      "error": "429 Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01krzf3xe5ew89nh4ttmz2dv3c` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 5103, Requested 2920. Please try again in 172.5ms. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing"
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "stepType": "time",
+      "error": "Time tool failed and value was not verified. Blocking Stagehand fallback to avoid false success."
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "stepType": "time",
+      "error": "Time tool failed and value was not verified. Blocking Stagehand fallback to avoid false success."
+    },
+    {
+      "stepId": 17,
+      "step": "Set Ende time to 12:00",
+      "attempt": 3,
+      "strategy": "stagehand",
+      "stepType": "time",
+      "error": "Time tool failed and value was not verified. Blocking Stagehand fallback to avoid false success."
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "scenarioName": "Stagehand Single-Agent Registration Flow",
+  "provider": "openrouter",
+  "modelUsed": "openai/gpt-oss-120b:free",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 9,
+  "completedSteps": 0,
+  "failedSteps": 1,
+  "retryCount": 3,
+  "durationMs": 8960,
+  "validation": {
+    "success": false,
+    "url": "http://localhost:82/login",
+    "containsDashboard": false,
+    "containsSuccess": false,
+    "containsLogout": false,
+    "bodyTextPreview": "Anmelden\nBenutzername / E-Mail *\nBenutzername / E-Mail *\nPasswort *\nPasswort *\nPasswort vergessen?\nRegistrieren\nANMELDEN"
+  },
+  "actions": [
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 1,
+      "observationInstruction": "\nFind the best actionable UI element for this E2E test step:\n\nStep:\nClick the Registrieren button or link to open the registration form\n\nNo previous failed attempts.\n\nReturn actions that can complete this exact step.\nPrefer visible, enabled, semantic buttons, links, dropdowns, or options.\n",
+      "observedActions": [],
+      "success": false,
+      "error": "Incorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 2,
+      "observationInstruction": "\nFind the best actionable UI element for this E2E test step:\n\nStep:\nClick the Registrieren button or link to open the registration form\n\nPreviously failed attempts:\nIncorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys.\n\nReturn actions that can complete this exact step.\nPrefer visible, enabled, semantic buttons, links, dropdowns, or options.\n",
+      "observedActions": [],
+      "success": false,
+      "error": "Incorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 3,
+      "observationInstruction": "\nFind the best actionable UI element for this E2E test step:\n\nStep:\nClick the Registrieren button or link to open the registration form\n\nPreviously failed attempts:\nIncorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys.\nIncorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys.\n\nReturn actions that can complete this exact step.\nPrefer visible, enabled, semantic buttons, links, dropdowns, or options.\n",
+      "observedActions": [],
+      "success": false,
+      "error": "Incorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys."
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 1,
+      "error": "Incorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 2,
+      "error": "Incorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 3,
+      "error": "Incorrect API key provided: sk-or-v1*************************************************************d5d1. You can find your API key at https://platform.openai.com/account/api-keys."
+    }
+  ]
+}

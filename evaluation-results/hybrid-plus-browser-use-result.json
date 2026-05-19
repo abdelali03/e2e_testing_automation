@@ -1,0 +1,23 @@
+{
+  "scenarioName": "Robust Hybrid Multi-Agent E2E System",
+  "mode": "browser-use-only",
+  "provider": "openrouter",
+  "stagehandModel": "google/gemma-4-26b-a4b-it",
+  "browserUseModel": "google/gemini-2.5-flash",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 9,
+  "completedSteps": 0,
+  "failedSteps": 0,
+  "retryCount": 0,
+  "fallbackCount": 0,
+  "durationMs": 0,
+  "validation": null,
+  "browserUseResult": {
+    "success": false,
+    "finalState": "Task finished",
+    "error": null
+  },
+  "actions": [],
+  "errors": []
+}

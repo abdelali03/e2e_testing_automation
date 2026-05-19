@@ -1,0 +1,56 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - img "Logo" [ref=e5]
+    - heading "Registrierung" [level=1] [ref=e6]
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - generic [ref=e9]:
+          - text: E-Mail-Adresse
+          - generic [ref=e10]: "*"
+        - generic [ref=e11]:
+          - textbox "E-Mail-Adresse" [active] [ref=e12]
+          - group:
+            - generic: E-Mail-Adresse *
+      - generic [ref=e13]:
+        - generic:
+          - text: Vorname
+          - generic: "*"
+        - generic [ref=e14]:
+          - textbox "Vorname" [ref=e15]
+          - group:
+            - generic: Vorname *
+      - generic [ref=e16]:
+        - generic:
+          - text: Nachname
+          - generic: "*"
+        - generic [ref=e17]:
+          - textbox "Nachname" [ref=e18]
+          - group:
+            - generic: Nachname *
+      - generic [ref=e19]:
+        - generic: Erfahrungsstufe
+        - generic [ref=e20]:
+          - combobox [ref=e21] [cursor=pointer]
+          - textbox
+          - img
+          - group:
+            - generic: Erfahrungsstufe
+      - generic [ref=e22]:
+        - generic:
+          - text: Passwort
+          - generic: "*"
+        - generic [ref=e23]:
+          - textbox "Passwort" [ref=e24]
+          - group:
+            - generic: Passwort *
+      - generic [ref=e25]:
+        - generic:
+          - text: Passwort wiederholen
+          - generic: "*"
+        - generic [ref=e26]:
+          - textbox "Passwort wiederholen" [ref=e27]
+          - group:
+            - generic: Passwort wiederholen *
+      - button "Registrieren" [ref=e28] [cursor=pointer]
+      - link "Zurück zur Anmeldung" [ref=e29] [cursor=pointer]:
+        - /url: /

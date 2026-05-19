@@ -1,0 +1,93 @@
+{
+  "scenarioName": "Hybrid Stagehand OpenRouter E2E Agent",
+  "provider": "openrouter",
+  "modelUsed": "google/gemma-4-26b-a4b-it",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 22,
+  "completedSteps": 1,
+  "failedSteps": 1,
+  "retryCount": 3,
+  "fallbackCount": 0,
+  "durationMs": 8251,
+  "validation": {
+    "success": false,
+    "url": "http://localhost:82/register",
+    "containsErfolg": false,
+    "containsAppointments": false,
+    "bodyTextPreview": "Registrierung\nE-Mail-Adresse *\nE-Mail-Adresse *\nVorname *\nVorname *\nNachname *\nNachname *\nErfahrungsstufe\n​\nErfahrungsstufe\nPasswort *\nPasswort *\nPasswort wiederholen *\nPasswort wiederholen *\nREGISTRIERENZurück zur Anmeldung"
+  },
+  "actions": [
+    {
+      "stepId": 1,
+      "step": "Click the Registrieren button or link to open the registration form",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "observedActions": [
+        {
+          "description": "link: Registrieren",
+          "method": "click",
+          "arguments": [],
+          "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[3]/a[2]"
+        }
+      ],
+      "chosenAction": {
+        "description": "link: Registrieren",
+        "method": "click",
+        "arguments": [],
+        "selector": "xpath=/html[1]/body[1]/div[1]/main[1]/div[1]/form[1]/div[3]/a[2]"
+      },
+      "success": true
+    },
+    {
+      "stepId": 2,
+      "step": "Fill the email address field with test@conet.de",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "observedActions": [],
+      "success": false,
+      "error": "page.getByLabel is not a function"
+    },
+    {
+      "stepId": 2,
+      "step": "Fill the email address field with test@conet.de",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "observedActions": [],
+      "success": false,
+      "error": "page.getByLabel is not a function"
+    },
+    {
+      "stepId": 2,
+      "step": "Fill the email address field with test@conet.de",
+      "attempt": 3,
+      "strategy": "stagehand",
+      "observedActions": [],
+      "success": false,
+      "error": "page.getByLabel is not a function"
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 2,
+      "step": "Fill the email address field with test@conet.de",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "error": "page.getByLabel is not a function"
+    },
+    {
+      "stepId": 2,
+      "step": "Fill the email address field with test@conet.de",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "error": "page.getByLabel is not a function"
+    },
+    {
+      "stepId": 2,
+      "step": "Fill the email address field with test@conet.de",
+      "attempt": 3,
+      "strategy": "stagehand",
+      "error": "page.getByLabel is not a function"
+    }
+  ]
+}

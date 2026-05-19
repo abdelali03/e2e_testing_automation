@@ -1,0 +1,62 @@
+- generic [ref=e1]:
+  - main [ref=e3]:
+    - generic [ref=e4]:
+      - img [ref=e34]
+      - heading [level=1] [ref=e35]: Registrierung
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - generic [ref=e9]:
+            - text: E-Mail-Adresse
+            - generic [ref=e10]: "*"
+          - generic [ref=e11]:
+            - textbox [ref=e36]: test@conet.de
+            - group:
+              - generic: E-Mail-Adresse *
+        - generic [ref=e13]:
+          - generic [ref=e30]:
+            - text: Vorname
+            - generic [ref=e31]: "*"
+          - generic [ref=e14]:
+            - textbox [ref=e37]: test
+            - group:
+              - generic: Vorname *
+        - generic [ref=e16]:
+          - generic [ref=e32]:
+            - text: Nachname
+            - generic [ref=e33]: "*"
+          - generic [ref=e17]:
+            - textbox [ref=e38]: test
+            - group:
+              - generic: Nachname *
+        - generic [ref=e19]:
+          - generic [ref=e39]: Erfahrungsstufe
+          - generic [ref=e20]:
+            - combobox [expanded] [ref=e21] [cursor=pointer]
+            - textbox
+            - img
+            - group:
+              - generic: Erfahrungsstufe
+        - generic [ref=e22]:
+          - generic:
+            - text: Passwort
+            - generic: "*"
+          - generic [ref=e23]:
+            - textbox [ref=e40]
+            - group:
+              - generic: Passwort *
+        - generic [ref=e25]:
+          - generic:
+            - text: Passwort wiederholen
+            - generic: "*"
+          - generic [ref=e26]:
+            - textbox [ref=e41]
+            - group:
+              - generic: Passwort wiederholen *
+        - button [ref=e42] [cursor=pointer]: Registrieren
+        - link [ref=e43] [cursor=pointer]:
+          - /url: /
+          - text: Zurück zur Anmeldung
+  - listbox [ref=e46]:
+    - option "Junior" [active] [ref=e47] [cursor=pointer]
+    - option "Professional" [ref=e48] [cursor=pointer]
+    - option "Senior" [ref=e49] [cursor=pointer]
