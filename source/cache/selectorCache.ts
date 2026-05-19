@@ -3,7 +3,7 @@ import path from "path";
 import { CachedSelector, TestStep } from "../types.js";
 
 const CACHE_DIR = ".cache";
-const CACHE_FILE = path.join(CACHE_DIR, "selectors-v2.json");
+const CACHE_FILE = path.join(CACHE_DIR, "selectors-v3.json");
 
 function normalize(text: string) {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -16,8 +16,7 @@ function makeKey(url: string, step: TestStep) {
 
 async function readCache(): Promise<Record<string, CachedSelector>> {
   try {
-    const raw = await fs.readFile(CACHE_FILE, "utf-8");
-    return JSON.parse(raw);
+    return JSON.parse(await fs.readFile(CACHE_FILE, "utf-8"));
   } catch {
     return {};
   }
@@ -44,7 +43,7 @@ export async function saveSuccessfulSelector(
   step: TestStep,
   selector: string,
   method: string,
-  value?: string
+  value?: string | null
 ) {
   const cache = await readCache();
   const key = makeKey(url, step);

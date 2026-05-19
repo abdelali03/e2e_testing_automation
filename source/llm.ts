@@ -1,8 +1,7 @@
 import OpenAI from "openai";
-import { CustomOpenAIClient } from "@browserbasehq/stagehand";
-import { LLM_PROVIDER, STAGEHAND_MODEL } from "./config.js";
+import { LLM_MODEL, LLM_PROVIDER } from "./config.js";
 
-export function getOpenAICompatibleClient() {
+export function getLLMClient() {
   if (LLM_PROVIDER === "groq") {
     return new OpenAI({
       apiKey: process.env.GROQ_API_KEY,
@@ -20,9 +19,31 @@ export function getOpenAICompatibleClient() {
   });
 }
 
-export const openaiClient = getOpenAICompatibleClient();
+export const llmClient = getLLMClient();
 
-export const stagehandLlmClient = new CustomOpenAIClient({
-  modelName: STAGEHAND_MODEL,
-  client: openaiClient,
-});
+export async function askJson<T>(prompt: string): Promise<T> {
+  const res = await llmClient.chat.completions.create({
+    model: LLM_MODEL,
+    temperature: 0.1,
+    response_format: { type: "json_object" },
+    messages: [
+      {
+        role: "system",
+        content:
+          "You are a strict browser test automation classifier. Return only valid JSON.",
+      },
+      {
+        role: "user",
+        content: prompt,
+      },
+    ],
+  });
+
+  const text = res.choices[0]?.message?.content;
+
+  if (!text) {
+    throw new Error("LLM returned empty response");
+  }
+
+  return JSON.parse(text) as T;
+}

@@ -5,8 +5,7 @@ export function createInitialReport(input: {
   scenarioName: string;
   mode: any;
   provider: string;
-  stagehandModel: string;
-  browserUseModel: string;
+  model: string;
   appUrl: string;
   totalSteps: number;
 }): AgentReport {
@@ -14,8 +13,7 @@ export function createInitialReport(input: {
     scenarioName: input.scenarioName,
     mode: input.mode,
     provider: input.provider,
-    stagehandModel: input.stagehandModel,
-    browserUseModel: input.browserUseModel,
+    model: input.model,
     appUrl: input.appUrl,
 
     success: false,
@@ -25,6 +23,8 @@ export function createInitialReport(input: {
     retryCount: 0,
     cacheHitCount: 0,
     cacheMissCount: 0,
+    llmClassifications: 0,
+    stagehandDiscoveries: 0,
     durationMs: 0,
 
     validation: null,
@@ -39,7 +39,7 @@ export async function writeReport(report: AgentReport) {
   await fs.mkdir("evaluation-results", { recursive: true });
 
   await fs.writeFile(
-    "evaluation-results/playwright-hybrid-result.json",
+    "evaluation-results/agent-v3-playwright-ai-hybrid.json",
     JSON.stringify(report, null, 2),
     "utf-8"
   );

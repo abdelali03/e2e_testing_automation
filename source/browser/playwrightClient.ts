@@ -1,7 +1,10 @@
-import { chromium, Page, Browser } from "playwright";
+import { chromium, Browser, Page } from "playwright";
 import { APP_URL, HEADLESS } from "../config.js";
 
-export async function createPlaywrightBrowser() {
+export async function createPlaywrightBrowser(): Promise<{
+  browser: Browser;
+  page: Page;
+}> {
   const browser = await chromium.launch({
     headless: HEADLESS,
     slowMo: HEADLESS ? 0 : 80,
@@ -29,8 +32,4 @@ export async function safeClose(browser: Browser | null) {
   } catch {
     // ignore
   }
-}
-
-export async function wait(page: Page, ms: number) {
-  await page.waitForTimeout(ms);
 }

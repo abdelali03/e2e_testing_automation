@@ -12,22 +12,31 @@ export type StepType =
   | "dropdown"
   | "time"
   | "date"
+  | "checkbox"
+  | "radio"
+  | "switch"
+  | "file-upload"
+  | "table"
+  | "dialog"
   | "validation"
   | "unknown";
 
-export type Strategy =
-  | "selector-cache"
-  | "playwright"
-  | "playwright-keyboard"
+export type ExecutionStrategy =
+  | "cache"
   | "playwright-testid"
+  | "playwright-label"
   | "playwright-role"
-  | "browser-use-full-task"
-  | "validator";
+  | "playwright-css"
+  | "playwright-keyboard"
+  | "playwright-table"
+  | "playwright-file"
+  | "stagehand-discovery"
+  | "browser-use"
+  | "failed";
 
 export type TestStep = {
   id: number;
   instruction: string;
-  type?: StepType;
 };
 
 export type PlannedScenario = {
@@ -35,38 +44,75 @@ export type PlannedScenario = {
   steps: TestStep[];
 };
 
+export type UiElement = {
+  index: number;
+  kind: string;
+  selector: string;
+  role?: string | null;
+  text?: string | null;
+  value?: string | null;
+  label?: string | null;
+  placeholder?: string | null;
+  name?: string | null;
+  type?: string | null;
+  testId?: string | null;
+};
+
 export type UiSnapshot = {
   url: string;
   title: string;
   visibleTextPreview: string;
-  inputs: Array<{
-    index: number;
-    selector: string;
-    value: string | null;
-    placeholder: string | null;
-    name: string | null;
-    type: string | null;
-  }>;
-  buttons: Array<{
-    index: number;
-    text: string;
-  }>;
-  links: Array<{
-    index: number;
-    text: string;
-  }>;
-  spinbuttons: Array<{
-    index: number;
-    value: string | null;
-    text: string;
-  }>;
+
+  inputs: UiElement[];
+  buttons: UiElement[];
+  links: UiElement[];
+  selects: UiElement[];
+  checkboxes: UiElement[];
+  radios: UiElement[];
+  switches: UiElement[];
+  spinbuttons: UiElement[];
+  dialogs: UiElement[];
+  tables: UiElement[];
+
   timeFields: Array<{
-    label: "start" | "ende";
+    label: "start" | "ende" | "unknown";
     hourIndex: number;
     minuteIndex: number;
     hourValue: string | null;
     minuteValue: string | null;
   }>;
+};
+
+export type ClassifiedStep = {
+  stepId: number;
+  step: string;
+  type: StepType;
+
+  targetLabel: string;
+  targetValue: string | null;
+
+  preferredStrategy:
+    | "cache-first"
+    | "testid-first"
+    | "label-first"
+    | "role-first"
+    | "keyboard-first"
+    | "stagehand-discovery"
+    | "browser-use";
+
+  requiresValidation: boolean;
+  validationHint: string | null;
+
+  confidence: number;
+  reasoningShort: string;
+};
+
+export type ExecutionResult = {
+  success: boolean;
+  strategy: ExecutionStrategy;
+  selector?: string;
+  value?: string | null;
+  error?: string;
 };
 
 export type CachedSelector = {
@@ -75,7 +121,7 @@ export type CachedSelector = {
   stepText: string;
   selector: string;
   method: string;
-  value?: string;
+  value?: string | null;
   successCount: number;
   failureCount: number;
   createdAt: string;
@@ -85,12 +131,12 @@ export type CachedSelector = {
 export type ActionLog = {
   stepId: number;
   step: string;
-  stepType: StepType;
+  type: StepType;
   attempt: number;
-  strategy: Strategy;
+  strategy: ExecutionStrategy;
   success: boolean;
   selector?: string;
-  value?: string;
+  value?: string | null;
   error?: string;
   durationMs: number;
 };
@@ -99,9 +145,9 @@ export type AgentReport = {
   scenarioName: string;
   mode: AgentMode;
   provider: string;
-  stagehandModel: string;
-  browserUseModel: string;
+  model: string;
   appUrl: string;
+
   success: boolean;
   totalSteps: number;
   completedSteps: number;
@@ -109,9 +155,13 @@ export type AgentReport = {
   retryCount: number;
   cacheHitCount: number;
   cacheMissCount: number;
+  llmClassifications: number;
+  stagehandDiscoveries: number;
   durationMs: number;
+
   validation: null | Record<string, unknown>;
   browserUseResult: null | Record<string, unknown>;
+
   actions: ActionLog[];
   errors: Array<Record<string, unknown>>;
 };

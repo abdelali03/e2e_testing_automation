@@ -1,0 +1,87 @@
+{
+  "scenarioName": "Create appointment with LLM-classified Playwright hybrid agent",
+  "mode": "hybrid",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "appUrl": "http://localhost:82/login",
+  "success": false,
+  "totalSteps": 9,
+  "completedSteps": 4,
+  "failedSteps": 1,
+  "retryCount": 3,
+  "cacheHitCount": 4,
+  "cacheMissCount": 3,
+  "llmClassifications": 7,
+  "stagehandDiscoveries": 0,
+  "durationMs": 17812,
+  "validation": {
+    "success": false,
+    "reason": "Skipped final validation because at least one step failed."
+  },
+  "browserUseResult": null,
+  "actions": [
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "type": "form-fill",
+      "attempt": 1,
+      "strategy": "cache",
+      "success": true,
+      "selector": "input[name*=\"user\" i]",
+      "value": "aelamine@conet.de",
+      "durationMs": 1352
+    },
+    {
+      "stepId": 12,
+      "step": "Fill the login password field with 12345678",
+      "type": "form-fill",
+      "attempt": 1,
+      "strategy": "cache",
+      "success": true,
+      "selector": "input[type=\"password\"] >> nth=0",
+      "value": "12345678",
+      "durationMs": 2087
+    },
+    {
+      "stepId": 13,
+      "step": "Click the ANMELDEN login button",
+      "type": "click",
+      "attempt": 1,
+      "strategy": "cache",
+      "success": true,
+      "selector": "button:has-text(\"ANMELDEN\")",
+      "durationMs": 3443
+    },
+    {
+      "stepId": 14,
+      "step": "Click the table row containing 01.05.2026 to navigate to page of 01.05.2026 day zeiterfassung",
+      "type": "table",
+      "attempt": 1,
+      "strategy": "playwright-role",
+      "success": true,
+      "selector": "getByRole(\"row\", { name: /01\\.05\\.2026/i })",
+      "value": "01.05.2026",
+      "durationMs": 3215
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 15,
+      "step": "click the zeile hinzufügen button to add new row",
+      "attempt": 1,
+      "error": "No click target found for: click the zeile hinzufügen button to add new row"
+    },
+    {
+      "stepId": 15,
+      "step": "click the zeile hinzufügen button to add new row",
+      "attempt": 2,
+      "error": "No click target found for: click the zeile hinzufügen button to add new row"
+    },
+    {
+      "stepId": 15,
+      "step": "click the zeile hinzufügen button to add new row",
+      "attempt": 3,
+      "error": "No click target found for: click the zeile hinzufügen button to add new row"
+    }
+  ]
+}
