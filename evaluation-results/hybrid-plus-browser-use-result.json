@@ -1,23 +1,82 @@
 {
   "scenarioName": "Robust Hybrid Multi-Agent E2E System",
-  "mode": "browser-use-only",
-  "provider": "openrouter",
-  "stagehandModel": "google/gemma-4-26b-a4b-it",
-  "browserUseModel": "google/gemini-2.5-flash",
+  "mode": "hybrid",
+  "provider": "grok",
+  "stagehandModel": "openai/gpt-oss-20b",
+  "browserUseModel": "openai/gpt-oss-20b",
   "appUrl": "http://localhost:82/login",
   "success": false,
   "totalSteps": 9,
   "completedSteps": 0,
-  "failedSteps": 0,
-  "retryCount": 0,
+  "failedSteps": 1,
+  "retryCount": 3,
   "fallbackCount": 0,
-  "durationMs": 0,
-  "validation": null,
-  "browserUseResult": {
+  "durationMs": 10727,
+  "validation": {
     "success": false,
-    "finalState": "Task finished",
-    "error": null
+    "successText": false,
+    "appointmentCreated": false,
+    "timeLooksCorrect": false,
+    "endTimeLooksCorrect": false,
+    "expectedTexts": [
+      "testtermin",
+      "terminbeschreibung"
+    ],
+    "expectedTextsFound": false,
+    "url": "http://localhost:82/login",
+    "bodyTextPreview": "Anmelden\nBenutzername / E-Mail *\nBenutzername / E-Mail *\nPasswort *\nPasswort *\nPasswort vergessen?\nRegistrieren\nANMELDEN"
   },
-  "actions": [],
-  "errors": []
+  "browserUseResult": null,
+  "actions": [
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "observedActions": [],
+      "success": false,
+      "error": "401 User not found."
+    },
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "observedActions": [],
+      "success": false,
+      "error": "401 User not found."
+    },
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 3,
+      "strategy": "stagehand",
+      "observedActions": [],
+      "success": false,
+      "error": "401 User not found."
+    }
+  ],
+  "errors": [
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 1,
+      "strategy": "stagehand",
+      "error": "401 User not found."
+    },
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 2,
+      "strategy": "stagehand",
+      "error": "401 User not found."
+    },
+    {
+      "stepId": 11,
+      "step": "Fill the username or email field with aelamine@conet.de",
+      "attempt": 3,
+      "strategy": "stagehand",
+      "error": "401 User not found."
+    }
+  ]
 }

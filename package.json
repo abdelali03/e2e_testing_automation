@@ -6,6 +6,8 @@
     "start": "node server.js",
     "agent:single": "tsx src/agent.ts",
     "agent:multi": "tsx source/agent.ts",
+    "agent:v2": "tsx source2/agent.ts",
+    "inspect:ui": "tsx source2/inspectUi.ts",
     "server:single": "python src/agent_server.py",
     "server:multi": "python source/agent_server.py",
     "agent": "npm run agent:multi",
