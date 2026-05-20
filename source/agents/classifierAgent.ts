@@ -2,8 +2,12 @@ import { ClassifiedStep, TestStep, UiSnapshot } from "../types.js";
 import { USE_LLM_CLASSIFIER } from "../config.js";
 import { askJson } from "../llm.js";
 
-function normalize(text: string) {
-  return text.toLowerCase().replace(/\s+/g, " ").trim();
+function normalize(text: string | null | undefined) {
+  return String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function hasWord(text: string, word: string) {
+  return new RegExp(`\\b${word}\\b`, "i").test(text);
 }
 
 function extractEmail(text: string) {
@@ -13,7 +17,7 @@ function extractEmail(text: string) {
 
 function extractQuoted(text: string) {
   const match = text.match(/["']([^"']+)["']/);
-  return match ? match[1] : null;
+  return match ? match[1].trim() : null;
 }
 
 function extractTime(text: string) {
@@ -22,77 +26,182 @@ function extractTime(text: string) {
 }
 
 function extractDate(text: string) {
-  const match = text.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/);
-  return match ? match[0] : null;
-}
-
-function extractValueAfterWith(text: string) {
-  const withMatch = text.match(/\bwith\s+(.+)$/i);
-  if (withMatch) return withMatch[1].trim();
-
-  const mitMatch = text.match(/\bmit\s+(.+)$/i);
-  if (mitMatch) return mitMatch[1].trim();
-
-  return null;
-}
-
-function isBooleanSwitchStep(text: string) {
   return (
-    text.includes("switch") ||
-    text.includes("toggle") ||
-    text.includes("schalter") ||
-    text.includes("öffentlicher termin") ||
-    text.includes("oeffentlicher termin") ||
-    text.includes("öffentlich") ||
-    text.includes("oeffentlich") ||
-    text.includes("aktivieren") ||
-    text.includes("deaktivieren") ||
-    text.includes("als true") ||
-    text.includes("als false")
+    text.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/)?.[0] ||
+    text.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0] ||
+    null
   );
 }
 
-function isButtonClickStep(text: string) {
+function extractAfterWithOrMit(text: string) {
   return (
-    text.includes("button") ||
-    text.includes("btn") ||
-    text.includes("plus") ||
-    text.includes("add") ||
-    text.includes("new row") ||
-    text.includes("neue zeile") ||
-    text.includes("hinzufügen") ||
-    text.includes("erstellen") ||
-    text.includes("speichern") ||
-    text.includes("click") ||
-    text.includes("klick")
+    text.match(/\bwith\s+(.+)$/i)?.[1]?.trim() ||
+    text.match(/\bmit\s+(.+)$/i)?.[1]?.trim() ||
+    null
+  );
+}
+
+function extractFillValue(text: string) {
+  return (
+    extractEmail(text) ||
+    extractQuoted(text) ||
+    extractAfterWithOrMit(text) ||
+    null
+  );
+}
+
+function isFillIntent(text: string) {
+  const n = normalize(text);
+
+  return (
+    hasWord(n, "fill") ||
+    hasWord(n, "type") ||
+    hasWord(n, "enter") ||
+    n.includes("ausfüllen") ||
+    n.includes("ausfuellen") ||
+    n.includes("eingeben") ||
+    n.includes("eintragen")
+  );
+}
+
+function isClickIntent(text: string) {
+  const n = normalize(text);
+
+  return (
+    hasWord(n, "click") ||
+    hasWord(n, "press") ||
+    hasWord(n, "open") ||
+    n.includes("klick") ||
+    n.includes("öffnen") ||
+    n.includes("oeffnen")
+  );
+}
+
+function isAddRowAction(text: string) {
+  const n = normalize(text);
+
+  /*
+    Wichtig:
+    Niemals n.includes("add") verwenden.
+    "address" enthält "add" und zerstört sonst E-Mail-Felder.
+  */
+  return (
+    hasWord(n, "add") ||
+    hasWord(n, "plus") ||
+    n.includes("new row") ||
+    n.includes("neue zeile") ||
+    n.includes("zeile hinzufügen") ||
+    n.includes("zeile hinzufuegen") ||
+    n.includes("hinzufügen") ||
+    n.includes("hinzufuegen")
+  );
+}
+
+function isSwitchStep(text: string) {
+  const n = normalize(text);
+
+  return (
+    hasWord(n, "switch") ||
+    hasWord(n, "toggle") ||
+    n.includes("schalter") ||
+    n.includes("öffentlicher termin") ||
+    n.includes("oeffentlicher termin") ||
+    n.includes("öffentlich") ||
+    n.includes("oeffentlich") ||
+    n.includes("aktivieren") ||
+    n.includes("deaktivieren") ||
+    n.includes("als true") ||
+    n.includes("als false")
+  );
+}
+
+function isDropdownStep(text: string) {
+  const n = normalize(text);
+
+  return (
+    n.includes("dropdown") ||
+    n.includes("select") ||
+    n.includes("option") ||
+    n.includes("erfahrungsstufe") ||
+    n.includes("auswählen") ||
+    n.includes("auswaehlen")
   );
 }
 
 function isTableRowStep(text: string) {
+  const n = normalize(text);
+
   const mentionsTable =
-    text.includes("table") ||
-    text.includes("tabelle") ||
-    text.includes("row") ||
-    text.includes("zeile");
+    hasWord(n, "table") ||
+    hasWord(n, "row") ||
+    n.includes("tabelle") ||
+    n.includes("zeile");
 
-  const rowAction =
-    text.includes("click") ||
-    text.includes("open") ||
-    text.includes("select") ||
-    text.includes("klick") ||
-    text.includes("öffnen");
+  const wantsRow =
+    n.includes("containing") ||
+    n.includes("enthält") ||
+    n.includes("enthaelt") ||
+    extractDate(text) !== null;
 
-  const buttonLike =
-    text.includes("button") ||
-    text.includes("plus") ||
-    text.includes("add") ||
-    text.includes("new row") ||
-    text.includes("hinzufügen");
+  const buttonLike = isAddRowAction(text) || hasWord(n, "button") || hasWord(n, "link");
 
-  return mentionsTable && rowAction && !buttonLike;
+  return mentionsTable && wantsRow && !buttonLike;
 }
 
-function makeDefaultClassification(step: TestStep): ClassifiedStep {
+function inferFieldLabel(text: string) {
+  const n = normalize(text);
+
+  if (n.includes("email address") || n.includes("e-mail") || n.includes("email")) {
+    return "E-Mail-Adresse";
+  }
+
+  if (n.includes("username") || n.includes("benutzername")) {
+    return "Benutzername / E-Mail";
+  }
+
+  if (n.includes("repeat password") || n.includes("passwort wiederholen")) {
+    return "Passwort wiederholen";
+  }
+
+  if (n.includes("password") || n.includes("passwort")) {
+    return "Passwort";
+  }
+
+  if (n.includes("vorname") || n.includes("first name")) {
+    return "Vorname";
+  }
+
+  if (n.includes("nachname") || n.includes("last name")) {
+    return "Nachname";
+  }
+
+  if (n.includes("name des termins") || n.includes("termin name")) {
+    return "Name des Termins";
+  }
+
+  if (n.includes("kurzbeschreibung")) {
+    return "Kurzbeschreibung";
+  }
+
+  if (n.includes("beschreibung") || n.includes("description")) {
+    return "Beschreibung";
+  }
+
+  if (n.includes("erfahrungsstufe")) {
+    return "Erfahrungsstufe";
+  }
+
+  if (n.includes("datum") || n.includes("date")) {
+    return "Datum";
+  }
+
+  return text;
+}
+
+function makeClassification(
+  step: TestStep,
+  overrides: Partial<ClassifiedStep>
+): ClassifiedStep {
   return {
     stepId: step.id,
     step: step.instruction,
@@ -102,221 +211,208 @@ function makeDefaultClassification(step: TestStep): ClassifiedStep {
     preferredStrategy: "label-first",
     requiresValidation: true,
     validationHint: null,
-    confidence: 0.45,
+    confidence: 0.5,
     reasoningShort: "Default classification.",
+    ...overrides,
   };
 }
 
-function fallbackClassify(step: TestStep): ClassifiedStep {
+function deterministicClassify(step: TestStep): ClassifiedStep | null {
   const raw = step.instruction;
-  const text = normalize(raw);
+  const n = normalize(raw);
 
-  const email = extractEmail(raw);
-  const quoted = extractQuoted(raw);
+  const value = extractFillValue(raw);
   const time = extractTime(raw);
   const date = extractDate(raw);
 
-  const result = makeDefaultClassification(step);
-
-  if (isBooleanSwitchStep(text)) {
-    result.type = "switch";
-    result.targetLabel =
-      text.includes("öffentlich") || text.includes("oeffentlich")
-        ? "Öffentlicher Termin"
-        : raw;
-
-    if (
-      text.includes("true") ||
-      text.includes("enable") ||
-      text.includes("aktivieren") ||
-      text.includes("öffentlich") ||
-      text.includes("oeffentlich")
-    ) {
-      result.targetValue = "true";
-    } else if (
-      text.includes("false") ||
-      text.includes("disable") ||
-      text.includes("deaktivieren") ||
-      text.includes("privat")
-    ) {
-      result.targetValue = "false";
+  /*
+    Fill muss VOR Click kommen.
+    Beispiel: "Fill the email address..." darf niemals wegen "address/add" ein Click werden.
+  */
+  if (isFillIntent(raw) || extractEmail(raw)) {
+    if (time && (n.includes("start") || n.includes("ende") || n.includes("end"))) {
+      return makeClassification(step, {
+        type: "time",
+        targetLabel: n.includes("start") ? "Startzeit" : "Endzeit",
+        targetValue: time,
+        preferredStrategy: "keyboard-first",
+        validationHint: time,
+        confidence: 0.97,
+        reasoningShort: "Deterministic: time field fill.",
+      });
     }
 
-    result.preferredStrategy = "label-first";
-    result.validationHint = result.targetValue;
-    result.reasoningShort = "Fallback recognized a boolean switch step.";
-    return result;
+    if (date && (n.includes("datum") || n.includes("date"))) {
+      return makeClassification(step, {
+        type: "date",
+        targetLabel: "Datum",
+        targetValue: date,
+        validationHint: date,
+        confidence: 0.97,
+        reasoningShort: "Deterministic: date field fill.",
+      });
+    }
+
+    return makeClassification(step, {
+      type: "form-fill",
+      targetLabel: inferFieldLabel(raw),
+      targetValue: value,
+      preferredStrategy: "label-first",
+      validationHint: value,
+      confidence: 0.97,
+      reasoningShort: "Deterministic: normal form fill.",
+    });
   }
 
-  if (isTableRowStep(text)) {
-    result.type = "table";
-    result.targetValue = date || quoted;
-    result.targetLabel = result.targetValue
-      ? `table row containing ${result.targetValue}`
-      : raw;
-    result.preferredStrategy = "role-first";
-    result.validationHint = result.targetValue;
-    result.reasoningShort = "Fallback recognized a table row action.";
-    return result;
+  if (isSwitchStep(raw)) {
+    const wantsFalse =
+      n.includes("false") ||
+      n.includes("disable") ||
+      n.includes("deaktivieren") ||
+      n.includes("privat");
+
+    return makeClassification(step, {
+      type: "switch",
+      targetLabel:
+        n.includes("öffentlich") || n.includes("oeffentlich")
+          ? "Öffentlicher Termin"
+          : inferFieldLabel(raw),
+      targetValue: wantsFalse ? "false" : "true",
+      validationHint: wantsFalse ? "false" : "true",
+      confidence: 0.95,
+      reasoningShort: "Deterministic: boolean switch.",
+    });
   }
 
-  if (isButtonClickStep(text)) {
-    result.type = "click";
-    result.targetLabel = raw;
-    result.targetValue = null;
-    result.preferredStrategy = "role-first";
-    result.validationHint = null;
-    result.reasoningShort = "Fallback recognized a button/click action.";
-    return result;
+  if (isTableRowStep(raw)) {
+    const target = date || extractQuoted(raw) || extractAfterWithOrMit(raw);
+
+    return makeClassification(step, {
+      type: "table",
+      targetLabel: target ? `table row containing ${target}` : raw,
+      targetValue: target,
+      preferredStrategy: "role-first",
+      validationHint: target,
+      confidence: 0.9,
+      reasoningShort: "Deterministic: table row action.",
+    });
   }
 
-  if (date) {
-    result.type = "date";
-    result.targetValue = date;
-    result.targetLabel = raw;
-    result.preferredStrategy = "label-first";
-    result.validationHint = date;
-    result.reasoningShort = "Fallback recognized a date input action.";
-    return result;
+  if (isDropdownStep(raw)) {
+    /*
+      Zwei Fälle:
+      1. "Open Erfahrungsstufe dropdown" -> targetValue null
+      2. "Click Junior option" / "Select Junior..." -> targetValue Junior
+    */
+    const option =
+      extractQuoted(raw) ||
+      (n.includes("junior") ? "Junior" : null) ||
+      extractAfterWithOrMit(raw);
+
+    return makeClassification(step, {
+      type: "dropdown",
+      targetLabel: n.includes("erfahrungsstufe") ? "Erfahrungsstufe" : inferFieldLabel(raw),
+      targetValue: option,
+      preferredStrategy: option ? "role-first" : "label-first",
+      validationHint: option,
+      confidence: 0.9,
+      reasoningShort: option
+        ? "Deterministic: dropdown option selection."
+        : "Deterministic: open dropdown.",
+    });
   }
 
   if (time) {
-    result.type = "time";
-    result.targetValue = time;
-    result.targetLabel = raw;
-    result.preferredStrategy = "keyboard-first";
-    result.validationHint = time;
-    result.reasoningShort = "Fallback recognized a time action.";
-    return result;
+    return makeClassification(step, {
+      type: "time",
+      targetLabel:
+        n.includes("start") || n.includes("startzeit")
+          ? "Startzeit"
+          : n.includes("ende") || n.includes("endzeit")
+            ? "Endzeit"
+            : raw,
+      targetValue: time,
+      preferredStrategy: "keyboard-first",
+      validationHint: time,
+      confidence: 0.9,
+      reasoningShort: "Deterministic: time value.",
+    });
+  }
+
+  if (date && !isTableRowStep(raw)) {
+    return makeClassification(step, {
+      type: "date",
+      targetLabel: inferFieldLabel(raw),
+      targetValue: date,
+      validationHint: date,
+      confidence: 0.85,
+      reasoningShort: "Deterministic: date value.",
+    });
   }
 
   if (
-    text.includes("fill") ||
-    text.includes("type") ||
-    text.includes("password") ||
-    text.includes("passwort") ||
-    text.includes("email") ||
-    text.includes("username") ||
-    text.includes("name des termins") ||
-    text.includes("kurzbeschreibung") ||
-    text.includes("beschreibung")
+    isClickIntent(raw) ||
+    isAddRowAction(raw) ||
+    hasWord(n, "button") ||
+    hasWord(n, "link") ||
+    n.includes("registrieren") ||
+    n.includes("anmelden") ||
+    n.includes("speichern") ||
+    n.includes("erstellen")
   ) {
-    result.type = "form-fill";
-    result.targetValue =
-      email ||
-      quoted ||
-      extractValueAfterWith(raw) ||
-      raw.split(" with ").pop() ||
-      raw.split(" mit ").pop() ||
-      null;
-    result.targetLabel = raw;
-    result.preferredStrategy = "label-first";
-    result.validationHint = result.targetValue;
-    result.reasoningShort = "Fallback recognized a form-fill action.";
-    return result;
-  }
-
-  return result;
-}
-
-function applyClassificationGuardrails(
-  llmResult: ClassifiedStep,
-  step: TestStep
-): ClassifiedStep {
-  const raw = step.instruction;
-  const text = normalize(raw);
-  const date = extractDate(raw);
-  const time = extractTime(raw);
-
-  if (isButtonClickStep(text) && !isTableRowStep(text)) {
-    return {
-      ...llmResult,
-      stepId: step.id,
-      step: raw,
+    return makeClassification(step, {
       type: "click",
       targetLabel: raw,
       targetValue: null,
       preferredStrategy: "role-first",
-      requiresValidation: true,
       validationHint: null,
-      confidence: Math.max(llmResult.confidence || 0, 0.8),
+      confidence: 0.9,
+      reasoningShort: "Deterministic: click/link/button action.",
+    });
+  }
+
+  return null;
+}
+
+function fallbackClassify(step: TestStep): ClassifiedStep {
+  return (
+    deterministicClassify(step) ||
+    makeClassification(step, {
+      type: "unknown",
+      confidence: 0.35,
+      reasoningShort: "Fallback unknown.",
+    })
+  );
+}
+
+function applyGuardrails(
+  llmResult: ClassifiedStep,
+  step: TestStep
+): ClassifiedStep {
+  const deterministic = deterministicClassify(step);
+
+  if (deterministic && deterministic.confidence >= 0.85) {
+    return {
+      ...deterministic,
       reasoningShort:
-        "Guardrail corrected classification to click because the step targets a button/action.",
+        deterministic.reasoningShort +
+        " LLM ignored because deterministic guardrail is safer.",
     };
   }
 
-  if (isTableRowStep(text)) {
-    return {
-      ...llmResult,
-      stepId: step.id,
-      step: raw,
-      type: "table",
-      targetLabel: date ? `table row containing ${date}` : raw,
-      targetValue: date || llmResult.targetValue,
-      preferredStrategy: "role-first",
-      requiresValidation: true,
-      validationHint: date || llmResult.targetValue,
-      confidence: Math.max(llmResult.confidence || 0, 0.8),
-      reasoningShort:
-        "Guardrail classified as table because the step targets a table row.",
-    };
-  }
+  const raw = step.instruction;
 
-  if (isBooleanSwitchStep(text)) {
-    const targetValue =
-      text.includes("false") ||
-      text.includes("disable") ||
-      text.includes("deaktivieren") ||
-      text.includes("privat")
-        ? "false"
-        : "true";
-
-    return {
-      ...llmResult,
-      stepId: step.id,
-      step: raw,
-      type: "switch",
-      targetLabel:
-        text.includes("öffentlich") || text.includes("oeffentlich")
-          ? "Öffentlicher Termin"
-          : llmResult.targetLabel || raw,
-      targetValue,
-      preferredStrategy: "label-first",
-      requiresValidation: true,
-      validationHint: targetValue,
-      confidence: Math.max(llmResult.confidence || 0, 0.8),
-      reasoningShort: "Guardrail classified boolean control as switch.",
-    };
-  }
-
-  if (date && !isTableRowStep(text) && !isButtonClickStep(text)) {
-    return {
-      ...llmResult,
-      stepId: step.id,
-      step: raw,
-      type: "date",
-      targetValue: date,
-      preferredStrategy: "label-first",
-      validationHint: date,
-    };
-  }
-
-  if (time) {
-    return {
-      ...llmResult,
-      stepId: step.id,
-      step: raw,
-      type: "time",
-      targetValue: time,
-      preferredStrategy: "keyboard-first",
-      validationHint: time,
-    };
+  if ((isFillIntent(raw) || extractEmail(raw)) && llmResult.type === "click") {
+    return fallbackClassify(step);
   }
 
   return {
     ...llmResult,
     stepId: step.id,
     step: raw,
+    targetLabel: llmResult.targetLabel || raw,
+    targetValue: llmResult.targetValue ?? null,
+    requiresValidation: true,
   };
 }
 
@@ -324,6 +420,12 @@ export async function classifyStepWithLLM(
   step: TestStep,
   snapshot: UiSnapshot
 ): Promise<ClassifiedStep> {
+  const deterministic = deterministicClassify(step);
+
+  if (deterministic && deterministic.confidence >= 0.9) {
+    return deterministic;
+  }
+
   if (!USE_LLM_CLASSIFIER) {
     return fallbackClassify(step);
   }
@@ -340,57 +442,50 @@ ${snapshot.visibleTextPreview}
 Available UI elements:
 ${JSON.stringify(
   {
-    inputs: snapshot.inputs.slice(0, 25),
-    buttons: snapshot.buttons.slice(0, 25),
-    links: snapshot.links.slice(0, 25),
-    selects: snapshot.selects.slice(0, 25),
-    checkboxes: snapshot.checkboxes.slice(0, 25),
-    radios: snapshot.radios.slice(0, 25),
-    switches: snapshot.switches.slice(0, 25),
-    spinbuttons: snapshot.spinbuttons.slice(0, 10),
+    inputs: snapshot.inputs.slice(0, 30),
+    buttons: snapshot.buttons.slice(0, 30),
+    links: snapshot.links.slice(0, 30),
+    selects: snapshot.selects.slice(0, 20),
+    checkboxes: snapshot.checkboxes.slice(0, 20),
+    switches: snapshot.switches.slice(0, 20),
+    spinbuttons: snapshot.spinbuttons.slice(0, 20),
     timeFields: snapshot.timeFields,
   },
   null,
   2
 )}
 
-Return ONLY this JSON:
+Return ONLY JSON:
 {
   "stepId": number,
   "step": string,
   "type": "navigation" | "login" | "form-fill" | "click" | "dropdown" | "time" | "date" | "checkbox" | "radio" | "switch" | "file-upload" | "table" | "dialog" | "validation" | "unknown",
-  "targetLabel": "short human label of the target element",
+  "targetLabel": "short label",
   "targetValue": "value to type/select/set, or null",
   "preferredStrategy": "cache-first" | "testid-first" | "label-first" | "role-first" | "keyboard-first" | "stagehand-discovery" | "browser-use",
   "requiresValidation": true,
-  "validationHint": "what exact visible value/result should be verified, or null",
-  "confidence": number between 0 and 1,
-  "reasoningShort": "one short sentence"
+  "validationHint": "expected value/result or null",
+  "confidence": number,
+  "reasoningShort": "short reason"
 }
 
-Important rules:
-- "Click the plus button to add new row" is type "click", not "table".
-- "button", "plus button", "add button", "new row button", "hinzufügen" are type "click".
-- "Click the table row containing 01.05.2026" is type "table".
-- Date inside a table row is type "table" only when the action targets a row/table.
-- Dates like 20.05.2026 are type "date" only when setting/filling a date input/date picker.
-- Times like 11:00 or 12:00 are type "time".
-- Normal text fields are type "form-fill".
-- Buttons and navigation items are type "click".
-- MUI/ARIA spinbuttons for time should prefer "keyboard-first".
-- "switch", "toggle", "Schalter", "öffentlicher Termin", "als true", "enable", "aktivieren" should be type "switch".
-- If the step says "as true", "als true", "enable", "aktivieren", targetValue must be "true".
-- If the step says "as false", "als false", "disable", "deaktivieren", targetValue must be "false".
+Rules:
+- Fill/type/enter into field => form-fill.
+- "email address" is NOT "add".
+- "Open dropdown" => dropdown with targetValue null.
+- "Click Junior option" => dropdown with targetValue "Junior".
+- Table row containing a date => table.
+- Switch/toggle/Öffentlicher Termin => switch.
 `;
 
   try {
     const result = await askJson<ClassifiedStep>(prompt);
 
-    if (!result || !result.type || !result.stepId) {
+    if (!result || !result.type) {
       return fallbackClassify(step);
     }
 
-    return applyClassificationGuardrails(result, step);
+    return applyGuardrails(result, step);
   } catch {
     return fallbackClassify(step);
   }

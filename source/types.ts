@@ -56,6 +56,9 @@ export type UiElement = {
   name?: string | null;
   type?: string | null;
   testId?: string | null;
+  title?: string | null;
+  disabled?: boolean;
+  hasSvg?: boolean;
 };
 
 export type UiSnapshot = {
@@ -164,4 +167,111 @@ export type AgentReport = {
 
   actions: ActionLog[];
   errors: Array<Record<string, unknown>>;
+};
+
+export type PrimitiveAction =
+  | {
+      type: "click-selector";
+      selector: string;
+      description?: string;
+    }
+  | {
+      type: "click-text";
+      text: string;
+      exact?: boolean;
+      description?: string;
+    }
+  | {
+      type: "click-near-text";
+      text: string;
+      offsetX?: number;
+      offsetY?: number;
+      description?: string;
+    }
+  | {
+      type: "click-row-containing";
+      text: string;
+      description?: string;
+    }
+  | {
+      type: "click-cell";
+      columnHeader: string;
+      rowText?: string | null;
+      offsetX?: number;
+      offsetY?: number;
+      description?: string;
+    }
+  | {
+      type: "fill-selector";
+      selector: string;
+      value: string;
+      clear?: boolean;
+      description?: string;
+    }
+  | {
+      type: "keyboard-type";
+      value: string;
+      clearFirst?: boolean;
+      description?: string;
+    }
+  | {
+      type: "press";
+      key: string;
+      description?: string;
+    }
+  | {
+      type: "set-time";
+      label: "start" | "ende" | "unknown";
+      value: string;
+      description?: string;
+    }
+  | {
+      type: "set-checkbox";
+      selector?: string | null;
+      label?: string | null;
+      value: boolean;
+      description?: string;
+    }
+  | {
+      type: "select-option";
+      label?: string | null;
+      selector?: string | null;
+      value: string;
+      description?: string;
+    }
+  | {
+      type: "wait";
+      ms: number;
+      description?: string;
+    };
+
+export type ActionPlan = {
+  stepId: number;
+  step: string;
+  goal: string;
+  targetType:
+    | "normal-input"
+    | "editable-table-cell"
+    | "button"
+    | "icon-button"
+    | "table-row"
+    | "time-field"
+    | "date-field"
+    | "dropdown"
+    | "checkbox-switch"
+    | "unknown";
+  confidence: number;
+  reasoningShort: string;
+  actions: PrimitiveAction[];
+  validation: {
+    type:
+      | "text-or-input-contains"
+      | "url-changed"
+      | "row-opened"
+      | "time-equals"
+      | "checkbox-equals"
+      | "none";
+    value?: string | null;
+    label?: string | null;
+  };
 };

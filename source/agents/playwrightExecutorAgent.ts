@@ -1,66 +1,751 @@
-import { expect, Page } from "@playwright/test";
+import { Page } from "playwright";
 import {
   ClassifiedStep,
   ExecutionResult,
   UiSnapshot,
 } from "../types.js";
 
-function normalize(text: string) {
-  return text.toLowerCase().trim();
+function normalize(text: string | null | undefined) {
+  return String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function extractDateParts(value: string) {
-  const m = value.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-  if (!m) return null;
-
-  return {
-    display: `${m[1].padStart(2, "0")}.${m[2].padStart(2, "0")}.${m[3]}`,
-    iso: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`,
-  };
+function escapeRegex(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function extractTimeParts(value: string) {
-  const m = value.match(/(\d{1,2}):(\d{2})/);
-  if (!m) return null;
+function labelRegex(label: string) {
+  const n = normalize(label);
 
-  return {
-    hour: m[1].padStart(2, "0"),
-    minute: m[2].padStart(2, "0"),
-    full: `${m[1].padStart(2, "0")}:${m[2].padStart(2, "0")}`,
-  };
-}
+  if (n.includes("e-mail") || n.includes("email")) {
+    return /e-mail|email|e-mail-adresse|email-adresse/i;
+  }
 
-async function exists(page: Page, selector: string) {
-  return (await page.locator(selector).count().catch(() => 0)) > 0;
+  if (n.includes("benutzername")) {
+    return /benutzername|e-mail|email|username/i;
+  }
+
+  if (n.includes("vorname")) {
+    return /vorname|first name/i;
+  }
+
+  if (n.includes("nachname")) {
+    return /nachname|last name/i;
+  }
+
+  if (n.includes("passwort wiederholen") || n.includes("repeat password")) {
+    return /passwort wiederholen|repeat password/i;
+  }
+
+  if (n.includes("passwort") || n.includes("password")) {
+    return /passwort|password/i;
+  }
+
+  if (n.includes("name des termins") || n.includes("termin name")) {
+    return /name des termins|termin name/i;
+  }
+
+  if (n.includes("kurzbeschreibung")) {
+    return /kurzbeschreibung/i;
+  }
+
+  if (n.includes("beschreibung")) {
+    return /beschreibung|description/i;
+  }
+
+  if (n.includes("erfahrungsstufe")) {
+    return /erfahrungsstufe/i;
+  }
+
+  if (n.includes("datum")) {
+    return /datum|date/i;
+  }
+
+  return new RegExp(escapeRegex(label), "i");
 }
 
 async function fillAndVerify(locator: any, value: string) {
   await locator.scrollIntoViewIfNeeded().catch(() => {});
-  await locator.click({ timeout: 4000 });
-  await locator.fill(value, { timeout: 4000 });
+  await locator.click({ timeout: 5000 });
+  await locator.fill(value, { timeout: 5000 });
 
   const real = await locator.inputValue().catch(() => null);
 
   if (real !== null && real !== value) {
-    throw new Error(`Fill verification failed. Expected ${value}, got ${real}`);
+    throw new Error(`Fill verification failed. Expected "${value}", got "${real}"`);
   }
 }
 
-async function fillFirst(
+async function fillByVisibleLabelDom(
   page: Page,
-  selectors: string[],
+  label: string,
   value: string
-): Promise<string | null> {
-  for (const selector of selectors) {
-    if (!(await exists(page, selector))) continue;
+): Promise<boolean> {
+  return await page.evaluate(
+    ({ label, value }) => {
+      function norm(s: string | null | undefined) {
+        return String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+      }
 
-    const locator = page.locator(selector).first();
-    await fillAndVerify(locator, value);
+      function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
+        const proto =
+          el instanceof HTMLTextAreaElement
+            ? HTMLTextAreaElement.prototype
+            : HTMLInputElement.prototype;
 
-    return selector;
+        const descriptor = Object.getOwnPropertyDescriptor(proto, "value");
+        descriptor?.set?.call(el, value);
+
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      const wanted = norm(label);
+
+      const controls = Array.from(
+        document.querySelectorAll("input, textarea, [contenteditable='true']")
+      ) as HTMLElement[];
+
+      /*
+        1. aria-label / placeholder / name match
+      */
+      for (const el of controls) {
+        const meta = norm(
+          [
+            el.getAttribute("aria-label"),
+            el.getAttribute("placeholder"),
+            el.getAttribute("name"),
+            el.getAttribute("id"),
+            el.getAttribute("data-testid"),
+          ].filter(Boolean).join(" ")
+        );
+
+        if (meta.includes(wanted) || wanted.includes(meta)) {
+          if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+            el.focus();
+            setNativeValue(el, value);
+            return true;
+          }
+
+          if (el.getAttribute("contenteditable") === "true") {
+            el.focus();
+            el.textContent = value;
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            return true;
+          }
+        }
+      }
+
+      /*
+        2. Visible label text -> nearest input
+      */
+      const textEls = Array.from(
+        document.querySelectorAll("label, span, p, div")
+      ) as HTMLElement[];
+
+      const labelEls = textEls.filter((el) => {
+        const text = norm(el.innerText || el.textContent);
+        return text === wanted || text.includes(wanted);
+      });
+
+      let best: { el: HTMLElement; dist: number } | null = null;
+
+      for (const lab of labelEls) {
+        const labRect = lab.getBoundingClientRect();
+
+        if (lab instanceof HTMLLabelElement && lab.htmlFor) {
+          const byFor = document.getElementById(lab.htmlFor) as HTMLElement | null;
+
+          if (
+            byFor &&
+            (byFor instanceof HTMLInputElement ||
+              byFor instanceof HTMLTextAreaElement)
+          ) {
+            byFor.focus();
+            setNativeValue(byFor, value);
+            return true;
+          }
+        }
+
+        for (const control of controls) {
+          const rect = control.getBoundingClientRect();
+
+          if (rect.width === 0 || rect.height === 0) continue;
+
+          const dx = Math.abs(rect.left - labRect.left);
+          const dy = Math.abs(rect.top - labRect.bottom);
+          const dist = dx + dy * 2;
+
+          if (!best || dist < best.dist) {
+            best = { el: control, dist };
+          }
+        }
+      }
+
+      if (best) {
+        const el = best.el;
+
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+          el.focus();
+          setNativeValue(el, value);
+          return true;
+        }
+
+        if (el.getAttribute("contenteditable") === "true") {
+          el.focus();
+          el.textContent = value;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          return true;
+        }
+      }
+
+      return false;
+    },
+    { label, value }
+  );
+}
+
+async function getFieldValueByLabel(page: Page, label: string): Promise<string | null> {
+  const rx = labelRegex(label);
+  const byLabel = page.getByLabel(rx).first();
+
+  if (await byLabel.count().catch(() => 0)) {
+    const value = await byLabel.inputValue().catch(() => null);
+    if (value !== null) return value;
+  }
+
+  return await page.evaluate((label) => {
+    function norm(s: string | null | undefined) {
+      return String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    const wanted = norm(label);
+    const controls = Array.from(
+      document.querySelectorAll("input, textarea, [contenteditable='true']")
+    ) as HTMLElement[];
+
+    for (const el of controls) {
+      const meta = norm(
+        [
+          el.getAttribute("aria-label"),
+          el.getAttribute("placeholder"),
+          el.getAttribute("name"),
+          el.getAttribute("id"),
+          el.getAttribute("data-testid"),
+        ].filter(Boolean).join(" ")
+      );
+
+      if (meta.includes(wanted) || wanted.includes(meta)) {
+        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+          return el.value || "";
+        }
+
+        return el.innerText || el.textContent || "";
+      }
+    }
+
+    const labelEls = Array.from(document.querySelectorAll("label, span, p, div"))
+      .filter((el) => norm((el as HTMLElement).innerText || el.textContent).includes(wanted)) as HTMLElement[];
+
+    let best: { el: HTMLElement; dist: number } | null = null;
+
+    for (const lab of labelEls) {
+      const labRect = lab.getBoundingClientRect();
+
+      for (const control of controls) {
+        const rect = control.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+
+        const dist =
+          Math.abs(rect.left - labRect.left) +
+          Math.abs(rect.top - labRect.bottom) * 2;
+
+        if (!best || dist < best.dist) {
+          best = { el: control, dist };
+        }
+      }
+    }
+
+    if (!best) return null;
+
+    const el = best.el;
+
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      return el.value || "";
+    }
+
+    return el.innerText || el.textContent || "";
+  }, label);
+}
+
+async function fillTextFieldByLabel(
+  page: Page,
+  label: string,
+  value: string
+): Promise<ExecutionResult> {
+  const rx = labelRegex(label);
+
+  const byLabel = page.getByLabel(rx).first();
+
+  if (await byLabel.count().catch(() => 0)) {
+    await fillAndVerify(byLabel, value);
+
+    return {
+      success: true,
+      strategy: "playwright-label",
+      selector: `getByLabel(${rx})`,
+      value,
+    };
+  }
+
+  const domOk = await fillByVisibleLabelDom(page, label, value);
+
+  if (!domOk) {
+    throw new Error(`No text field found for label: ${label}`);
+  }
+
+  const real = await getFieldValueByLabel(page, label);
+
+  if (real !== value) {
+    throw new Error(
+      `Field verification failed for "${label}". Expected "${value}", got "${real}"`
+    );
+  }
+
+  return {
+    success: true,
+    strategy: "playwright-dom-label",
+    selector: `dom-nearest-label(${label})`,
+    value,
+  };
+}
+
+function extractTimeParts(value: string) {
+  const match = value.match(/(\d{1,2}):(\d{2})/);
+
+  if (!match) return null;
+
+  return {
+    hour: match[1].padStart(2, "0"),
+    minute: match[2].padStart(2, "0"),
+    full: `${match[1].padStart(2, "0")}:${match[2].padStart(2, "0")}`,
+  };
+}
+
+function extractDateParts(value: string) {
+  const german = value.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+
+  if (german) {
+    return {
+      display: `${german[1].padStart(2, "0")}.${german[2].padStart(2, "0")}.${german[3]}`,
+      iso: `${german[3]}-${german[2].padStart(2, "0")}-${german[1].padStart(2, "0")}`,
+    };
+  }
+
+  const iso = value.match(/(\d{4})-(\d{2})-(\d{2})/);
+
+  if (iso) {
+    return {
+      display: `${iso[3]}.${iso[2]}.${iso[1]}`,
+      iso: `${iso[1]}-${iso[2]}-${iso[3]}`,
+    };
   }
 
   return null;
+}
+
+function extractClickTarget(step: string) {
+  const known = [
+    "Registrieren",
+    "ANMELDEN",
+    "Anmelden",
+    "Passwort vergessen",
+    "Zurück zur Anmeldung",
+    "Termine",
+    "Start",
+    "Template",
+    "REGISTRIEREN",
+    "TERMINE ERSTELLEN",
+    "PRÜFEN UND SPEICHERN",
+    "Speichern",
+  ];
+
+  const n = normalize(step);
+
+  for (const item of known) {
+    if (n.includes(normalize(item))) return item;
+  }
+
+  const quoted = step.match(/["']([^"']+)["']/)?.[1];
+  if (quoted) return quoted;
+
+  return step
+    .replace(/\bclick\b/gi, "")
+    .replace(/\bthe\b/gi, "")
+    .replace(/\bbutton\b/gi, "")
+    .replace(/\blink\b/gi, "")
+    .replace(/\bor\b/gi, "")
+    .trim();
+}
+
+async function clickVisible(page: Page, text: string): Promise<ExecutionResult> {
+  const safe = escapeRegex(text);
+
+  const link = page.getByRole("link", { name: new RegExp(safe, "i") }).first();
+
+  if (await link.count().catch(() => 0)) {
+    await link.click({ timeout: 5000 });
+
+    return {
+      success: true,
+      strategy: "playwright-role",
+      selector: `getByRole(link, /${safe}/i)`,
+    };
+  }
+
+  const button = page.getByRole("button", { name: new RegExp(safe, "i") }).first();
+
+  if (await button.count().catch(() => 0)) {
+    await button.click({ timeout: 5000 });
+
+    return {
+      success: true,
+      strategy: "playwright-role",
+      selector: `getByRole(button, /${safe}/i)`,
+    };
+  }
+
+  const textLocator = page.getByText(new RegExp(safe, "i")).first();
+
+  if (await textLocator.count().catch(() => 0)) {
+    await textLocator.click({ timeout: 5000 });
+
+    return {
+      success: true,
+      strategy: "playwright-text",
+      selector: `getByText(/${safe}/i)`,
+    };
+  }
+
+  throw new Error(`No visible click target found: ${text}`);
+}
+
+async function readSpinbuttonValues(page: Page) {
+  return await page.evaluate(() => {
+    return Array.from(
+      document.querySelectorAll("[role='spinbutton'], input[role='spinbutton']")
+    ).map((el: any) => {
+      if ("value" in el) return el.value || el.getAttribute("aria-valuetext") || "";
+      return (
+        el.textContent ||
+        el.getAttribute("aria-valuetext") ||
+        el.getAttribute("aria-valuenow") ||
+        ""
+      ).trim();
+    });
+  });
+}
+
+async function executeTime(
+  page: Page,
+  classified: ClassifiedStep,
+  snapshot: UiSnapshot
+): Promise<ExecutionResult> {
+  if (!classified.targetValue) throw new Error("No time value.");
+
+  const time = extractTimeParts(classified.targetValue);
+  if (!time) throw new Error(`Invalid time value: ${classified.targetValue}`);
+
+  const n = normalize(classified.step + " " + classified.targetLabel);
+
+  const label =
+    n.includes("start") ? "start" :
+    n.includes("ende") || n.includes("end") ? "ende" :
+    null;
+
+  if (!label) throw new Error(`Cannot determine time label: ${classified.step}`);
+
+  const field = snapshot.timeFields.find((f) => f.label === label);
+
+  if (!field) throw new Error(`No observed time field for ${label}`);
+
+  const spin = page
+    .locator("[role='spinbutton'], input[role='spinbutton']")
+    .nth(field.hourIndex);
+
+  await spin.click({ timeout: 5000 });
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type(`${time.hour}${time.minute}`, { delay: 70 });
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(500);
+
+  const values = await readSpinbuttonValues(page);
+  const hourIndex = label === "start" ? 0 : 2;
+  const minuteIndex = label === "start" ? 1 : 3;
+
+  const actualHour = String(values[hourIndex] || "").padStart(2, "0");
+  const actualMinute = String(values[minuteIndex] || "").padStart(2, "0");
+
+  if (!actualHour.includes(time.hour) || !actualMinute.includes(time.minute)) {
+    throw new Error(
+      `Time validation failed. Expected ${time.full}, got ${JSON.stringify(values)}`
+    );
+  }
+
+  return {
+    success: true,
+    strategy: "playwright-keyboard",
+    selector: `${label}-time-continuous`,
+    value: time.full,
+  };
+}
+
+async function executeDate(
+  page: Page,
+  classified: ClassifiedStep
+): Promise<ExecutionResult> {
+  if (!classified.targetValue) throw new Error("No date value.");
+
+  const date = extractDateParts(classified.targetValue);
+  if (!date) throw new Error(`Invalid date: ${classified.targetValue}`);
+
+  const label = classified.targetLabel || "Datum";
+
+  const rx = labelRegex(label);
+  const byLabel = page.getByLabel(rx).first();
+
+  if (await byLabel.count().catch(() => 0)) {
+    await byLabel.fill(date.iso).catch(async () => {
+      await byLabel.fill(date.display);
+    });
+
+    return {
+      success: true,
+      strategy: "playwright-label",
+      selector: `getByLabel(${rx})`,
+      value: date.display,
+    };
+  }
+
+  const input = page.locator('input[type="date"], input[name*="date" i], input[name*="datum" i]').first();
+
+  if (await input.count().catch(() => 0)) {
+    await input.fill(date.iso);
+
+    return {
+      success: true,
+      strategy: "playwright-css",
+      selector: 'input[type="date"], input[name*="date" i], input[name*="datum" i]',
+      value: date.display,
+    };
+  }
+
+  throw new Error("No date input found.");
+}
+
+async function executeDropdown(
+  page: Page,
+  classified: ClassifiedStep
+): Promise<ExecutionResult> {
+  const label = classified.targetLabel || "Erfahrungsstufe";
+  const value = classified.targetValue;
+  const rx = labelRegex(label);
+
+  /*
+    Fall A: Option wählen, z.B. Junior.
+    Falls Dropdown noch nicht offen ist, erst öffnen.
+  */
+  if (value) {
+    const option = page.getByRole("option", { name: new RegExp(escapeRegex(value), "i") }).first();
+
+    if (await option.count().catch(() => 0)) {
+      await option.click({ timeout: 5000 });
+
+      return {
+        success: true,
+        strategy: "playwright-role",
+        selector: `getByRole(option, /${escapeRegex(value)}/i)`,
+        value,
+      };
+    }
+  }
+
+  /*
+    Fall B: Dropdown/Combobox öffnen.
+  */
+  const combo = page.getByRole("combobox", { name: rx }).first();
+
+  if (await combo.count().catch(() => 0)) {
+    await combo.click({ timeout: 5000 });
+    await page.waitForTimeout(300);
+
+    if (value) {
+      const option = page.getByRole("option", { name: new RegExp(escapeRegex(value), "i") }).first();
+
+      if (await option.count().catch(() => 0)) {
+        await option.click({ timeout: 5000 });
+
+        return {
+          success: true,
+          strategy: "playwright-role",
+          selector: `combobox(${label}) -> option(${value})`,
+          value,
+        };
+      }
+    }
+
+    return {
+      success: true,
+      strategy: "playwright-role",
+      selector: `getByRole(combobox, ${label})`,
+      value: null,
+    };
+  }
+
+  const byLabel = page.getByLabel(rx).first();
+
+  if (await byLabel.count().catch(() => 0)) {
+    if (value) {
+      await byLabel.selectOption({ label: value }).catch(async () => {
+        await byLabel.click();
+        await page.getByRole("option", { name: new RegExp(escapeRegex(value), "i") }).click();
+      });
+
+      return {
+        success: true,
+        strategy: "playwright-label",
+        selector: `getByLabel(${rx})`,
+        value,
+      };
+    }
+
+    await byLabel.click({ timeout: 5000 });
+
+    return {
+      success: true,
+      strategy: "playwright-label",
+      selector: `getByLabel(${rx})`,
+      value: null,
+    };
+  }
+
+  const select = page.locator("select").first();
+
+  if (await select.count().catch(() => 0)) {
+    if (value) {
+      await select.selectOption({ label: value }).catch(async () => {
+        await select.selectOption(value);
+      });
+
+      return {
+        success: true,
+        strategy: "playwright-css",
+        selector: "select",
+        value,
+      };
+    }
+
+    await select.click();
+
+    return {
+      success: true,
+      strategy: "playwright-css",
+      selector: "select",
+      value: null,
+    };
+  }
+
+  throw new Error(`No dropdown found for label=${label}, value=${value}`);
+}
+
+async function executeTable(
+  page: Page,
+  classified: ClassifiedStep
+): Promise<ExecutionResult> {
+  const target = classified.targetValue || classified.targetLabel;
+
+  if (!target) throw new Error("No table target.");
+
+  const safe = escapeRegex(target);
+
+  const row = page.getByRole("row", { name: new RegExp(safe, "i") }).first();
+
+  if (await row.count().catch(() => 0)) {
+    await row.click({ timeout: 5000 });
+
+    return {
+      success: true,
+      strategy: "playwright-role",
+      selector: `getByRole(row, /${safe}/i)`,
+      value: target,
+    };
+  }
+
+  const fallback = page.locator('tr, [role="row"], div, li').filter({ hasText: target }).first();
+
+  if (await fallback.count().catch(() => 0)) {
+    await fallback.click({ timeout: 5000 });
+
+    return {
+      success: true,
+      strategy: "playwright-css",
+      selector: `row-containing(${target})`,
+      value: target,
+    };
+  }
+
+  throw new Error(`No table row found containing: ${target}`);
+}
+
+async function executeSwitch(
+  page: Page,
+  classified: ClassifiedStep
+): Promise<ExecutionResult> {
+  const desired = classified.targetValue !== "false";
+  const label = classified.targetLabel || classified.step;
+  const rx = labelRegex(label);
+
+  const byLabel = page.getByLabel(rx).first();
+
+  if (await byLabel.count().catch(() => 0)) {
+    const checked = await byLabel.isChecked().catch(async () => {
+      const aria = await byLabel.getAttribute("aria-checked").catch(() => null);
+      return aria === "true";
+    });
+
+    if (checked !== desired) {
+      await byLabel.click({ timeout: 5000 });
+    }
+
+    return {
+      success: true,
+      strategy: "playwright-label",
+      selector: `getByLabel(${rx})`,
+      value: String(desired),
+    };
+  }
+
+  const generic = page.locator('[role="switch"], input[type="checkbox"]').first();
+
+  if (await generic.count().catch(() => 0)) {
+    const checked = await generic.isChecked().catch(async () => {
+      const aria = await generic.getAttribute("aria-checked").catch(() => null);
+      return aria === "true";
+    });
+
+    if (checked !== desired) {
+      await generic.click({ timeout: 5000 });
+    }
+
+    return {
+      success: true,
+      strategy: "playwright-css",
+      selector: '[role="switch"], input[type="checkbox"]',
+      value: String(desired),
+    };
+  }
+
+  throw new Error(`No switch/checkbox found for ${label}`);
 }
 
 export async function executeCached(
@@ -69,10 +754,21 @@ export async function executeCached(
   method: string,
   value?: string | null
 ) {
+  if (!selector) throw new Error("Cached selector is empty.");
+
+  if (
+    selector.startsWith("getBy") ||
+    selector.startsWith("dom-nearest-label(") ||
+    selector.startsWith("click-cell(") ||
+    selector.startsWith("keyboard")
+  ) {
+    throw new Error(`Pseudo cached selector not executable: ${selector}`);
+  }
+
   const locator = page.locator(selector).first();
 
   if (method === "fill" || method === "type") {
-    if (!value) throw new Error("Cached fill/type selector has no value");
+    if (!value) throw new Error("Cached fill has no value.");
     await fillAndVerify(locator, value);
     return;
   }
@@ -82,582 +778,7 @@ export async function executeCached(
     return;
   }
 
-  throw new Error(`Unsupported cached method: ${method}`);
-}
-
-export async function executeFormFill(
-  page: Page,
-  classified: ClassifiedStep
-): Promise<ExecutionResult> {
-  const text = normalize(classified.step);
-  const value = classified.targetValue;
-
-  if (!value) {
-    throw new Error("No target value for form-fill step");
-  }
-
-  if (text.includes("username") || text.includes("email") || text.includes("e-mail")) {
-    const selector = await fillFirst(page, [
-      '[data-testid="login-email"]',
-      '[data-testid="username"]',
-      'input[type="email"]',
-      'input[name*="email" i]',
-      'input[name*="mail" i]',
-      'input[name*="user" i]',
-      'input[placeholder*="mail" i]',
-      'input[placeholder*="email" i]',
-      'input',
-    ], value);
-
-    if (selector) {
-      return { success: true, strategy: "playwright-css", selector, value };
-    }
-  }
-
-  if (text.includes("password") || text.includes("passwort")) {
-    const isRepeat = text.includes("repeat") || text.includes("wiederholen");
-    const passwords = page.locator('input[type="password"]');
-    const count = await passwords.count().catch(() => 0);
-
-    if (count > 0) {
-      const index = isRepeat && count > 1 ? 1 : 0;
-      const locator = passwords.nth(index);
-
-      await fillAndVerify(locator, value);
-
-      return {
-        success: true,
-        strategy: "playwright-css",
-        selector: `input[type="password"] >> nth=${index}`,
-        value,
-      };
-    }
-  }
-
-  if (text.includes("name des termins") || classified.targetLabel.toLowerCase().includes("name")) {
-    const byLabel = page.getByLabel(/name des termins/i).first();
-
-    if (await byLabel.count().catch(() => 0)) {
-      await fillAndVerify(byLabel, value);
-
-      return {
-        success: true,
-        strategy: "playwright-label",
-        selector: "getByLabel(/name des termins/i)",
-        value,
-      };
-    }
-
-    const selector = await fillFirst(page, [
-      '[data-testid="appointment-name"]',
-      'input[name*="termin" i]',
-      'input[name*="name" i]',
-      'input[placeholder*="name" i]',
-    ], value);
-
-    if (selector) {
-      return { success: true, strategy: "playwright-css", selector, value };
-    }
-  }
-
-  if (
-    text.includes("kurzbeschreibung") ||
-    text.includes("beschreibung") ||
-    classified.targetLabel.toLowerCase().includes("beschreibung")
-  ) {
-    const byLabel = page.getByLabel(/kurzbeschreibung|beschreibung/i).first();
-
-    if (await byLabel.count().catch(() => 0)) {
-      await fillAndVerify(byLabel, value);
-
-      return {
-        success: true,
-        strategy: "playwright-label",
-        selector: "getByLabel(/kurzbeschreibung|beschreibung/i)",
-        value,
-      };
-    }
-
-    const selector = await fillFirst(page, [
-      '[data-testid="appointment-description"]',
-      'textarea',
-      'input[name*="beschreibung" i]',
-      'input[name*="description" i]',
-      'input[placeholder*="beschreibung" i]',
-      'input[placeholder*="description" i]',
-      '[contenteditable="true"]',
-    ], value);
-
-    if (selector) {
-      return { success: true, strategy: "playwright-css", selector, value };
-    }
-  }
-
-  throw new Error(`No form-fill strategy found for: ${classified.step}`);
-}
-
-export async function executeClick(
-  page: Page,
-  classified: ClassifiedStep
-): Promise<ExecutionResult> {
-  const text = normalize(classified.step);
-
-  const selectors: string[] = [];
-
-  if (text.includes("anmelden") || text.includes("login")) {
-    selectors.push(
-      '[data-testid="login-submit"]',
-      'button:has-text("ANMELDEN")',
-      'button:has-text("Anmelden")'
-    );
-  }
-
-  if (text.includes("termine")) {
-    selectors.push(
-      '[data-testid="nav-termine"]',
-      'button:has-text("Termine")',
-      'a:has-text("Termine")',
-      'text=Termine'
-    );
-  }
-
-  if (text.includes("termin erstellen")) {
-    selectors.push(
-      '[data-testid="appointment-create"]',
-      'button:has-text("TERMINE ERSTELLEN")',
-      'button:has-text("Termin erstellen")',
-      'text=TERMINE ERSTELLEN'
-    );
-  }
-
-  for (const selector of selectors) {
-    if (!(await exists(page, selector))) continue;
-
-    await page.locator(selector).first().click({ timeout: 5000 });
-
-    return {
-      success: true,
-      strategy: selector.includes("data-testid")
-        ? "playwright-testid"
-        : "playwright-css",
-      selector,
-    };
-  }
-
-  throw new Error(`No click target found for: ${classified.step}`);
-}
-
-async function readSpinbuttonValues(page: Page) {
-  return await page.evaluate(() => {
-    const spins = Array.from(
-      document.querySelectorAll("[role='spinbutton'], input[role='spinbutton']")
-    ) as HTMLElement[];
-
-    return spins.map((el) => {
-      if (el instanceof HTMLInputElement) return el.value;
-      return (
-        el.textContent ||
-        el.getAttribute("aria-valuetext") ||
-        el.getAttribute("aria-valuenow") ||
-        ""
-      );
-    });
-  });
-}
-
-function toNumber(value: string | undefined | null) {
-  const parsed = Number(String(value || "").replace(/\D/g, ""));
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-async function setSpinbuttonByArrow(
-  page: Page,
-  index: number,
-  targetValue: string,
-  maxValue: number
-) {
-  const valuesBefore = await readSpinbuttonValues(page);
-  const current = toNumber(valuesBefore[index]);
-  const target = toNumber(targetValue);
-
-  const upDistance = (target - current + (maxValue + 1)) % (maxValue + 1);
-  const downDistance = (current - target + (maxValue + 1)) % (maxValue + 1);
-
-  const direction = upDistance <= downDistance ? "ArrowUp" : "ArrowDown";
-  const steps = Math.min(upDistance, downDistance);
-
-  const spin = page.locator("[role='spinbutton'], input[role='spinbutton']").nth(index);
-
-  await spin.scrollIntoViewIfNeeded().catch(() => {});
-  await spin.click({ timeout: 5000 });
-  await page.waitForTimeout(150);
-
-  for (let i = 0; i < steps; i++) {
-    await page.keyboard.press(direction);
-    await page.waitForTimeout(50);
-  }
-
-  await page.keyboard.press("Tab");
-  await page.waitForTimeout(300);
-
-  const after = await readSpinbuttonValues(page);
-  const actual = String(after[index] || "").padStart(2, "0");
-
-  if (!actual.includes(targetValue)) {
-    throw new Error(
-      `Spinbutton did not keep value. index=${index}, expected=${targetValue}, before=${JSON.stringify(
-        valuesBefore
-      )}, after=${JSON.stringify(after)}`
-    );
-  }
-}
-
-export async function executeTime(
-  page: Page,
-  classified: ClassifiedStep,
-  snapshot: UiSnapshot
-): Promise<ExecutionResult> {
-  if (!classified.targetValue) {
-    throw new Error("No time value");
-  }
-
-  const time = extractTimeParts(classified.targetValue);
-
-  if (!time) {
-    throw new Error(`Invalid time value: ${classified.targetValue}`);
-  }
-
-  const text = normalize(classified.step);
-
-  const label =
-    text.includes("start") || classified.targetLabel.toLowerCase().includes("start")
-      ? "start"
-      : text.includes("ende") ||
-          text.includes("end") ||
-          classified.targetLabel.toLowerCase().includes("ende")
-        ? "ende"
-        : null;
-
-  if (!label) {
-    throw new Error(`Cannot determine time label for: ${classified.step}`);
-  }
-
-  const testIdPrefix = label === "start" ? "appointment-start" : "appointment-end";
-  const testIdHour = `[data-testid="${testIdPrefix}-hour"]`;
-  const testIdMinute = `[data-testid="${testIdPrefix}-minute"]`;
-
-  if (await exists(page, testIdHour)) {
-    await fillAndVerify(page.locator(testIdHour), time.hour);
-    await fillAndVerify(page.locator(testIdMinute), time.minute);
-
-    return {
-      success: true,
-      strategy: "playwright-testid",
-      selector: `${testIdPrefix}-testid`,
-      value: time.full,
-    };
-  }
-
-  const field = snapshot.timeFields.find((f) => f.label === label);
-
-  if (!field) {
-    throw new Error(`No observed time field for ${label}`);
-  }
-
-  await setSpinbuttonByArrow(page, field.hourIndex, time.hour, 23);
-  await setSpinbuttonByArrow(page, field.minuteIndex, time.minute, 59);
-
-  const values = await readSpinbuttonValues(page);
-  const expectedIndex = label === "start" ? 0 : 2;
-
-  const hourOk = String(values[expectedIndex] || "").includes(time.hour);
-  const minuteOk = String(values[expectedIndex + 1] || "").includes(time.minute);
-
-  if (!hourOk || !minuteOk) {
-    throw new Error(
-      `Time verification failed for ${label}. Expected ${time.full}, got ${JSON.stringify(values)}`
-    );
-  }
-
-  return {
-    success: true,
-    strategy: "playwright-keyboard",
-    selector: `${label}-spinbutton-keyboard`,
-    value: time.full,
-  };
-}
-
-export async function executeDate(
-  page: Page,
-  classified: ClassifiedStep
-): Promise<ExecutionResult> {
-  if (!classified.targetValue) {
-    throw new Error("No date value");
-  }
-
-  const date = extractDateParts(classified.targetValue);
-
-  if (!date) {
-    throw new Error(`Invalid date value: ${classified.targetValue}`);
-  }
-
-  const testId = '[data-testid="appointment-date"]';
-
-  if (await exists(page, testId)) {
-    await fillAndVerify(page.locator(testId), date.iso);
-
-    return {
-      success: true,
-      strategy: "playwright-testid",
-      selector: testId,
-      value: date.display,
-    };
-  }
-
-  const byLabel = page.getByLabel(/datum|date/i).first();
-
-  if (await byLabel.count().catch(() => 0)) {
-    await byLabel.click({ timeout: 4000 });
-
-    try {
-      await byLabel.fill(date.iso);
-    } catch {
-      await byLabel.fill(date.display);
-    }
-
-    return {
-      success: true,
-      strategy: "playwright-label",
-      selector: "getByLabel(/datum|date/i)",
-      value: date.display,
-    };
-  }
-
-  const selector = await fillFirst(page, [
-    'input[type="date"]',
-    'input[name*="date" i]',
-    'input[name*="datum" i]',
-    'input[placeholder*="datum" i]',
-  ], date.iso);
-
-  if (selector) {
-    return {
-      success: true,
-      strategy: "playwright-css",
-      selector,
-      value: date.display,
-    };
-  }
-
-  throw new Error("No date input found");
-}
-
-export async function executeCheckboxOrSwitch(
-  page: Page,
-  classified: ClassifiedStep
-): Promise<ExecutionResult> {
-  const stepText = classified.step.toLowerCase();
-  const labelText = classified.targetLabel || classified.step;
-
-  const wantsTrue =
-    classified.targetValue === "true" ||
-    stepText.includes("true") ||
-    stepText.includes("aktivieren") ||
-    stepText.includes("enable") ||
-    stepText.includes("öffentlich") ||
-    stepText.includes("oeffentlich");
-
-  const wantsFalse =
-    classified.targetValue === "false" ||
-    stepText.includes("false") ||
-    stepText.includes("deaktivieren") ||
-    stepText.includes("disable") ||
-    stepText.includes("privat");
-
-  const desired = wantsFalse ? false : wantsTrue ? true : true;
-
-  const labelRegex =
-    labelText.toLowerCase().includes("öffentlicher") ||
-    labelText.toLowerCase().includes("oeffentlicher") ||
-    stepText.includes("öffentlicher termin") ||
-    stepText.includes("oeffentlicher termin")
-      ? /öffentlicher termin|oeffentlicher termin|öffentlich|oeffentlich/i
-      : new RegExp(labelText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-
-  /*
-    1. Beste Strategie: getByLabel.
-    Funktioniert oft bei MUI Switch, Checkbox, FormControlLabel.
-  */
-  const byLabel = page.getByLabel(labelRegex).first();
-
-  if (await byLabel.count().catch(() => 0)) {
-    const checked = await byLabel.isChecked().catch(async () => {
-      const attr =
-        (await byLabel.getAttribute("aria-checked").catch(() => null)) ||
-        (await byLabel.getAttribute("checked").catch(() => null));
-
-      return attr === "true" || attr === "";
-    });
-
-    if (checked !== desired) {
-      await byLabel.click({ timeout: 5000 });
-    }
-
-    await page.waitForTimeout(300);
-
-    const checkedAfter = await byLabel.isChecked().catch(async () => {
-      const attr =
-        (await byLabel.getAttribute("aria-checked").catch(() => null)) ||
-        (await byLabel.getAttribute("checked").catch(() => null));
-
-      return attr === "true" || attr === "";
-    });
-
-    if (checkedAfter !== desired) {
-      throw new Error(
-        `Switch validation failed after click. Expected ${desired}, got ${checkedAfter}`
-      );
-    }
-
-    return {
-      success: true,
-      strategy: "playwright-label",
-      selector: `getByLabel(${labelRegex})`,
-      value: String(desired),
-    };
-  }
-
-  /*
-    2. ARIA role switch.
-  */
-  const switches = page.locator('[role="switch"], input[type="checkbox"]');
-  const count = await switches.count().catch(() => 0);
-
-  if (count > 0) {
-    // Wenn nur ein Switch da ist, nehmen wir ihn.
-    // Wenn mehrere da sind, später über UI Observer/Label-Kontext verbessern.
-    const target = switches.first();
-
-    const checked = await target.isChecked().catch(async () => {
-      const attr = await target.getAttribute("aria-checked").catch(() => null);
-      return attr === "true";
-    });
-
-    if (checked !== desired) {
-      await target.click({ timeout: 5000 });
-    }
-
-    await page.waitForTimeout(300);
-
-    const checkedAfter = await target.isChecked().catch(async () => {
-      const attr = await target.getAttribute("aria-checked").catch(() => null);
-      return attr === "true";
-    });
-
-    if (checkedAfter !== desired) {
-      throw new Error(
-        `Switch validation failed. Expected ${desired}, got ${checkedAfter}`
-      );
-    }
-
-    return {
-      success: true,
-      strategy: "playwright-role",
-      selector: '[role="switch"], input[type="checkbox"] >> first',
-      value: String(desired),
-    };
-  }
-
-  throw new Error(`No checkbox/switch found for ${classified.step}`);
-}
-export async function executeTableAction(
-  page: Page,
-  classified: ClassifiedStep
-): Promise<ExecutionResult> {
-  const stepText = classified.step.toLowerCase();
-  const target = classified.targetValue || classified.targetLabel || classified.step;
-
-  if (!target) {
-    throw new Error("No target value for table action");
-  }
-
-  const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const targetRegex = new RegExp(escapedTarget, "i");
-
-  /*
-    1. Beste Strategie: echte Tabellenzeile per role=row.
-  */
-  const rowByRole = page.getByRole("row", { name: targetRegex }).first();
-
-  if (await rowByRole.count().catch(() => 0)) {
-    await rowByRole.scrollIntoViewIfNeeded().catch(() => {});
-    await rowByRole.click({ timeout: 5000 });
-
-    return {
-      success: true,
-      strategy: "playwright-role",
-      selector: `getByRole("row", { name: /${escapedTarget}/i })`,
-      value: target,
-    };
-  }
-
-  /*
-    2. Fallback: tr mit Datum.
-  */
-  const tr = page.locator("tr").filter({ hasText: target }).first();
-
-  if (await tr.count().catch(() => 0)) {
-    await tr.scrollIntoViewIfNeeded().catch(() => {});
-    await tr.click({ timeout: 5000 });
-
-    return {
-      success: true,
-      strategy: "playwright-css",
-      selector: `tr:has-text("${target}")`,
-      value: target,
-    };
-  }
-
-  /*
-    3. Fallback für MUI/Div-Tabellen:
-       row, gridcell, div mit Datum suchen.
-  */
-  const semanticRow = page
-    .locator('[role="row"], [role="gridcell"], div, li')
-    .filter({ hasText: target })
-    .first();
-
-  if (await semanticRow.count().catch(() => 0)) {
-    await semanticRow.scrollIntoViewIfNeeded().catch(() => {});
-    await semanticRow.click({ timeout: 5000 });
-
-    return {
-      success: true,
-      strategy: "playwright-css",
-      selector: `[role="row"], [role="gridcell"], div, li :has-text("${target}")`,
-      value: target,
-    };
-  }
-
-  /*
-    4. Letzter Fallback: Text direkt anklicken.
-       Funktioniert, wenn das Datum selbst klickbar ist.
-  */
-  const textLocator = page.getByText(targetRegex).first();
-
-  if (await textLocator.count().catch(() => 0)) {
-    await textLocator.scrollIntoViewIfNeeded().catch(() => {});
-    await textLocator.click({ timeout: 5000 });
-
-    return {
-      success: true,
-      strategy: "playwright-role",
-      selector: `getByText(/${escapedTarget}/i)`,
-      value: target,
-    };
-  }
-
-  throw new Error(`No table row found containing: ${target}`);
+  throw new Error(`Unsupported cache method: ${method}`);
 }
 
 export async function executePlaywrightStep(
@@ -666,15 +787,24 @@ export async function executePlaywrightStep(
   snapshot: UiSnapshot
 ): Promise<ExecutionResult> {
   if (classified.type === "form-fill" || classified.type === "login") {
-    return executeFormFill(page, classified);
+    if (!classified.targetValue) {
+      throw new Error("No target value for form-fill.");
+    }
+
+    return fillTextFieldByLabel(
+      page,
+      classified.targetLabel,
+      classified.targetValue
+    );
   }
 
   if (classified.type === "click" || classified.type === "navigation") {
-    return executeClick(page, classified);
+    return clickVisible(page, extractClickTarget(classified.step));
   }
-  if (classified.type === "table") {
-  return executeTableAction(page, classified);
-}
+
+  if (classified.type === "dropdown") {
+    return executeDropdown(page, classified);
+  }
 
   if (classified.type === "time") {
     return executeTime(page, classified, snapshot);
@@ -684,13 +814,27 @@ export async function executePlaywrightStep(
     return executeDate(page, classified);
   }
 
-  if (
-    classified.type === "checkbox" ||
-    classified.type === "switch" ||
-    classified.type === "radio"
-  ) {
-    return executeCheckboxOrSwitch(page, classified);
+  if (classified.type === "table") {
+    return executeTable(page, classified);
   }
 
-  throw new Error(`No Playwright strategy for classified type: ${classified.type}`);
+  if (
+    classified.type === "switch" ||
+    classified.type === "checkbox" ||
+    classified.type === "radio"
+  ) {
+    return executeSwitch(page, classified);
+  }
+
+  throw new Error(`No Playwright strategy for type=${classified.type}`);
+}
+
+/*
+  Export for validator.
+*/
+export async function readFieldValueByLabelForValidation(
+  page: Page,
+  label: string
+): Promise<string | null> {
+  return getFieldValueByLabel(page, label);
 }

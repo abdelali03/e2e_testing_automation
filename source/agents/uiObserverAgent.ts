@@ -25,27 +25,46 @@ async function safeValue(locator: any) {
   }
 }
 
-async function buildElements(page: Page, selector: string, kind: string): Promise<UiElement[]> {
+async function buildElements(
+  page: Page,
+  selector: string,
+  kind: string
+): Promise<UiElement[]> {
   const locator = page.locator(selector);
-  const count = Math.min(await locator.count().catch(() => 0), 80);
+  const count = Math.min(await locator.count().catch(() => 0), 100);
   const result: UiElement[] = [];
 
   for (let i = 0; i < count; i++) {
     const el = locator.nth(i);
 
+    const text = await safeText(el);
+    const role = await el.getAttribute("role").catch(() => null);
+    const ariaLabel = await el.getAttribute("aria-label").catch(() => null);
+    const title = await el.getAttribute("title").catch(() => null);
+    const testId = await el.getAttribute("data-testid").catch(() => null);
+    const name = await el.getAttribute("name").catch(() => null);
+    const placeholder = await el.getAttribute("placeholder").catch(() => null);
+    const type = await el.getAttribute("type").catch(() => null);
+    const disabledAttr = await el.getAttribute("disabled").catch(() => null);
+    const ariaDisabled = await el.getAttribute("aria-disabled").catch(() => null);
+    const hasSvg = (await el.locator("svg").count().catch(() => 0)) > 0;
+
     result.push({
       index: i,
       kind,
       selector: `${kind}-index:${i}`,
-      role: await el.getAttribute("role").catch(() => null),
-      text: await safeText(el),
+      role,
+      text,
       value: await safeValue(el),
-      label: await el.getAttribute("aria-label").catch(() => null),
-      placeholder: await el.getAttribute("placeholder").catch(() => null),
-      name: await el.getAttribute("name").catch(() => null),
-      type: await el.getAttribute("type").catch(() => null),
-      testId: await el.getAttribute("data-testid").catch(() => null),
-    });
+      label: ariaLabel,
+      placeholder,
+      name,
+      type,
+      testId,
+      title,
+      disabled: disabledAttr !== null || ariaDisabled === "true",
+      hasSvg,
+    } as any);
   }
 
   return result;
@@ -60,19 +79,42 @@ export async function observeUi(page: Page): Promise<UiSnapshot> {
     "input"
   );
 
-  const buttons = await buildElements(page, "button, [role='button']", "button");
+  const buttons = await buildElements(
+    page,
+    "button, [role='button']",
+    "button"
+  );
+
   const links = await buildElements(page, "a, [role='link']", "link");
   const selects = await buildElements(page, "select, [role='combobox']", "select");
-  const checkboxes = await buildElements(page, "input[type='checkbox'], [role='checkbox']", "checkbox");
-  const radios = await buildElements(page, "input[type='radio'], [role='radio']", "radio");
+
+  const checkboxes = await buildElements(
+    page,
+    "input[type='checkbox'], [role='checkbox']",
+    "checkbox"
+  );
+
+  const radios = await buildElements(
+    page,
+    "input[type='radio'], [role='radio']",
+    "radio"
+  );
+
   const switches = await buildElements(page, "[role='switch']", "switch");
+
   const spinbuttons = await buildElements(
     page,
     "[role='spinbutton'], input[role='spinbutton']",
     "spinbutton"
   );
+
   const dialogs = await buildElements(page, "[role='dialog'], dialog", "dialog");
-  const tables = await buildElements(page, "table, [role='table'], [role='grid']", "table");
+
+  const tables = await buildElements(
+    page,
+    "table, [role='table'], [role='grid']",
+    "table"
+  );
 
   const timeFields: UiSnapshot["timeFields"] = [];
 
@@ -97,7 +139,7 @@ export async function observeUi(page: Page): Promise<UiSnapshot> {
   return {
     url: page.url(),
     title: await page.title().catch(() => ""),
-    visibleTextPreview: clean(await safeText(body)).slice(0, 2200),
+    visibleTextPreview: clean(await safeText(body)).slice(0, 2500),
 
     inputs,
     buttons,
@@ -121,7 +163,15 @@ export function printUiSnapshot(snapshot: UiSnapshot) {
         url: snapshot.url,
         title: snapshot.title,
         inputs: snapshot.inputs.length,
-        buttons: snapshot.buttons.length,
+        buttons: snapshot.buttons.map((b: any) => ({
+          index: b.index,
+          text: b.text,
+          ariaLabel: b.label,
+          title: b.title,
+          testId: b.testId,
+          hasSvg: b.hasSvg,
+          disabled: b.disabled,
+        })),
         links: snapshot.links.length,
         selects: snapshot.selects.length,
         checkboxes: snapshot.checkboxes.length,
@@ -129,7 +179,7 @@ export function printUiSnapshot(snapshot: UiSnapshot) {
         switches: snapshot.switches.length,
         spinbuttons: snapshot.spinbuttons,
         timeFields: snapshot.timeFields,
-        textPreview: snapshot.visibleTextPreview.slice(0, 700),
+        textPreview: snapshot.visibleTextPreview.slice(0, 900),
       },
       null,
       2
